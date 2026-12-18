@@ -24,12 +24,12 @@
      o prieš šuolį į inkarą visos iškart, kad aukščiai būtų tikslūs. */
   (function renderSections() {
     var rest = Array.prototype.slice.call(document.querySelectorAll("main > .section")), started = false;
-    var idle = window.requestIdleCallback || function (f) { return setTimeout(f, 60); };
     function show(n) { n.classList.add("is-rendered"); }
-    function next() { if (rest.length) { show(rest.shift()); idle(next); } }
-    function start() { if (!started) { started = true; idle(next); } }
+    function next() { if (rest.length) { show(rest.shift()); requestIdleCallback(next); } }
+    function start() { if (!started) { started = true; requestIdleCallback(next); } }
     function all() { rest.splice(0).forEach(show); }
-    if (location.hash) { all(); return; }
+    // Safari neturi requestIdleCallback: skiltis pakeistų puslapio aukštį paspaudimo viduryje, todėl ten atvaizduojama iškart
+    if (location.hash || !window.requestIdleCallback) { all(); return; }
     ["scroll", "pointerdown", "keydown"].forEach(function (t) { window.addEventListener(t, start, { once: true, passive: true }); });
     document.addEventListener("click", function (e) { if (e.target.closest && e.target.closest('a[href^="#"]')) all(); }, true);
   })();

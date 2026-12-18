@@ -18,6 +18,8 @@ export default defineConfig({
   use: { baseURL, locale: 'lt-LT', trace: 'retain-on-failure', screenshot: 'only-on-failure' },
   projects: [
     { name: 'mobile', use: { ...devices['Pixel 7'] } },
+    // Safari variklis: WEBKIT=1 npx playwright test --project=safari-iphone --project=safari-mac
+    ...(process.env.WEBKIT ? [{ name: 'safari-iphone', use: { ...devices['iPhone 14'] } }, { name: 'safari-mac', use: { ...devices['Desktop Safari'], viewport: { width: 1440, height: 900 } } }] : []),
     { name: 'desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } } },
   ],
   webServer: process.env.BASE_URL ? undefined : { command: 'npm run dev', url: baseURL, reuseExistingServer: true, timeout: 60_000 },

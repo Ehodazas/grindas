@@ -212,6 +212,8 @@ main > .section:not(.is-rendered) { content-visibility: auto; contain-intrinsic-
 
 /* rodikliai: ruletė išsivynioja kartu su skaičiavimu, kiekviena šiek tiek vėliau */
 .stats { list-style: none; margin: clamp(26px, 3vw, 36px) 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; }
+.stats-demo { width: fit-content; margin: clamp(26px, 3vw, 36px) 0 0; }
+.stats-demo + .stats { margin-top: 16px; }
 .stats li { display: flex; flex-direction: column; gap: 10px; padding: 0 20px 0 0; }
 .stats li + li { padding-left: 20px; }
 .stat-value { font-weight: 800; font-size: clamp(1.5rem, 2.6vw, 2.2rem); letter-spacing: -.03em; line-height: 1; font-variant-numeric: tabular-nums; }

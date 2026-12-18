@@ -60,7 +60,7 @@ test.describe('skaičiuoklė @calculator', () => {
   test('ilgis × plotis ir L forma', async ({ page }) => {
     await open(page); await page.fill('#plannerForm [name=area]', '60'); const byArea = await euros(page);
     await page.click('#modeToggle');
-    await expect(page.locator('[name=a]')).toBeFocused();
+    expect(await page.evaluate(() => document.activeElement.name)).toBe('a');
     await page.fill('[name=a]', '10'); await expect(price(page)).toHaveText('Įveskite plotą');
     await page.fill('[name=b]', '6');
     await expect(page.locator('#priceM2')).toContainText('plotas 60 m²');
@@ -117,6 +117,8 @@ test.describe('skaičiuoklė @calculator', () => {
   });
 });
 
+// Spaudžiama iškart po pildymo: tai pagauna puslapio poslinkį paspaudimo viduryje (buvo Safari variklyje)
+const submit = page => page.click('#reqSubmit');
 const fill = async (page, o = {}) => {
   const v = { name: 'Jonas', contact: '+370 612 34567', place: 'Garliava', ...o };
   for (const k of Object.keys(v)) await page.fill(`#requestForm [name=${k}]`, v[k]);
@@ -124,10 +126,10 @@ const fill = async (page, o = {}) => {
 
 test.describe('užklausa @request', () => {
   test('tuščia ir klaidinga forma: lietuviškos klaidos, fokusas, nieko neparuošiama', async ({ page }) => {
-    await open(page); await page.click('#reqSubmit');
+    await open(page); await submit(page);
     await expect(page.locator('#err-name')).toContainText('vardą');
     await expect(page.locator('#rq-name')).toBeFocused();
-    await fill(page, { contact: 'labas' }); await page.click('#reqSubmit');
+    await fill(page, { contact: 'labas' }); await submit(page);
     await expect(page.locator('#err-contact')).toContainText('Patikrinkite');
     await expect(page.locator('#reqResult')).toBeHidden();
   });
@@ -144,7 +146,7 @@ test.describe('užklausa @request', () => {
     await expect(page.getByTestId('request-calc')).toContainText(p2);
     await expect(page.locator('#rq-area')).toHaveValue('80');
     await expect(page.locator('#rq-service')).toHaveValue('kiemai');
-    await fill(page, { comment: 'Senas trinkeles panaudoti' }); await noMail(page); await page.click('#reqSubmit');
+    await fill(page, { comment: 'Senas trinkeles panaudoti' }); await noMail(page); await submit(page);
     const text = page.getByTestId('request-text');
     await expect(text).toHaveValue(new RegExp(p2.replace(/[\s]/g, '\\s')));
     const val = await text.inputValue();
@@ -155,17 +157,17 @@ test.describe('užklausa @request', () => {
     await page.locator('[name=useCalc]').uncheck(); await expect(text).not.toHaveValue(/Skaičiuoklės duomenys/);
   });
 
-  test('aiškiai parašyta, kad laiškas neišsiųstas; kopijavimas ir mailto', async ({ page, context }) => {
-    await open(page); await fill(page); await page.click('#reqSubmit');
+  test('aiškiai parašyta, kad laiškas neišsiųstas; kopijavimas ir mailto', async ({ page, context, browserName }) => {
+    await open(page); await fill(page); await submit(page);
     const r = page.locator('#reqResult');
     await expect(r).toContainText('dar neišsiųstas'); await expect(r).toContainText('nebus pristatytas');
     await expect(r).not.toContainText(/gavome|užklausa išsiųsta/i);
     await expect(r).toBeFocused();
     const href = await page.getAttribute('#reqOpen', 'href');
     expect(href).toMatch(/^mailto:info@grindas\.example\?subject=/); expect(decodeURIComponent(href)).toContain('Garliava');
-    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    if (browserName === 'chromium') await context.grantPermissions(['clipboard-read', 'clipboard-write']); // WebKit šio leidimo nežino
     await page.click('#reqCopy'); await expect(page.locator('#copyStatus')).toHaveText('Nukopijuota');
-    expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('Jonas');
+    if (browserName === 'chromium') expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('Jonas');
   });
 
   test('paruošta integracija: sėkmė tik gavus atsakymą, klaida siūlo kitą kelią', async ({ page }) => {
@@ -175,8 +177,8 @@ test.describe('užklausa @request', () => {
     await open(page); await fill(page);
     await expect(page.locator('#rq-photos')).toBeVisible();
     await page.locator('#rq-photos').setInputFiles({ name: 'kiemas.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('x') });
-    await page.click('#reqSubmit'); await expect(page.locator('#reqResult')).toContainText('išsiųsti nepavyko');
-    status = 200; await page.click('#reqSubmit'); await expect(page.locator('#reqResultTitle')).toHaveText('Užklausa išsiųsta');
+    await submit(page); await expect(page.locator('#reqResult')).toContainText('išsiųsti nepavyko');
+    status = 200; await submit(page); await expect(page.locator('#reqResultTitle')).toHaveText('Užklausa išsiųsta');
     expect(got).toHaveLength(2); expect(got[1]).toContain('kiemas.jpg'); expect(got[1]).toContain('Garliava');
   });
 });
@@ -227,7 +229,7 @@ test.describe('galerija @gallery', () => {
 
   test('demo duomenys pažymėti, atsiliepimus galima paslėpti, tikri darbai pakeičia pavyzdžius', async ({ page }) => {
     await open(page);
-    await expect(page.locator('#reviewsDemo')).toBeVisible(); await expect(page.locator('#trustDemo')).toBeVisible(); await expect(page.locator('.demo-tag')).toBeVisible();
+    await expect(page.locator('#reviewsDemo')).toBeVisible(); await expect(page.locator('#trustDemo')).toContainText('garantija'); await expect(page.locator('.demo-tag')).toBeVisible();
     await expect(page.locator('.review-stars')).toHaveCount(0);
     await page.route('**/config.js*', async r => { const x = await r.fetch(); await r.fulfill({ response: x, body: (await x.text()).replace('show: true', 'show: false').replace('projects: []', 'projects: [{ img: "egle-detale", w: 1600, h: 1067, alt: "a", title: "Kiemas", place: "Kaunas", area: 70, materials: "Betonas", service: "kiemai" }]') }); });
     await page.reload();
@@ -260,6 +262,46 @@ test.describe('apatinė juosta @action-bar', () => {
     await to('#useChips'); await page.locator('.ab-quote a').click();
     await expect(page.locator('#request-title')).toBeInViewport(); await expect(bar).toHaveAttribute('data-mode', 'off');
     await expect(page.locator('#reqCalc')).toBeVisible();
+  });
+
+  // Atidaryta klaviatūra: lieka maždaug 60 % ekrano aukščio
+  for (const [w, h] of [[360, 360], [390, 500]]) {
+    test(`atidarius klaviatūrą (${w}×${h}) laukai, klaidos ir kaina neuždengti`, async ({ page, isMobile }) => {
+      test.skip(!isMobile, 'tik telefone');
+      await page.emulateMedia({ reducedMotion: 'reduce' }); await open(page);
+      await page.fill('#plannerForm [name=area]', '60');
+      await page.setViewportSize({ width: w, height: h });
+      const bar = page.locator('#actionBar');
+      const free = sel => page.evaluate(s => { const e = document.querySelector(s), b = e.getBoundingClientRect(), head = document.querySelector('.site-header').getBoundingClientRect().bottom;
+        return { top: b.top >= head - 1, bottom: b.bottom <= innerHeight + 1, hit: e.contains(document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2)) }; }, sel);
+      const ok = { top: true, bottom: true, hit: true };
+      const focus = async sel => { await page.locator(sel).focus(); await page.locator(sel).evaluate(e => e.scrollIntoView({ block: 'nearest', behavior: 'instant' })); await expect(bar).toHaveAttribute('data-mode', 'off'); await expect(bar).toBeHidden(); expect(await free(sel), sel).toEqual(ok); };
+      await focus('#plannerForm [name=area]');
+      await page.click('#modeToggle');
+      for (const n of ['a', 'b']) await focus(`#plannerForm [name=${n}]`);
+      await page.click('#calcMore > summary'); await pick(page, 'L formos');
+      for (const n of ['ca', 'cb']) await focus(`#plannerForm [name=${n}]`);
+      for (const id of ['rq-service', 'rq-name', 'rq-contact', 'rq-place', 'rq-area', 'rq-comment']) await focus('#' + id);
+    });
+  }
+
+  test('juosta neuždengia nė vieno skaičiuoklės valdiklio', async ({ page, isMobile }) => {
+    test.skip(!isMobile, 'tik telefone');
+    await page.emulateMedia({ reducedMotion: 'reduce' }); await open(page);
+    await page.fill('#plannerForm [name=area]', '60'); await page.click('#calcMore > summary'); await page.evaluate(() => document.activeElement.blur());
+    const covered = await page.evaluate(async () => {
+      const out = [], bar = document.getElementById('actionBar'), frame = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+      let quote = 0;
+      for (const e of document.querySelectorAll('#plannerForm label, #plannerForm button, #plannerForm summary, #plannerForm a')) {
+        if (!e.checkVisibility() || !e.getBoundingClientRect().width || e.closest('[hidden]')) continue;
+        scrollTo({ top: scrollY + e.getBoundingClientRect().top - innerHeight, behavior: 'instant' }); e.scrollIntoView({ block: 'nearest', behavior: 'instant' }); await frame();
+        if (bar.dataset.mode === 'quote') quote++;
+        const b = e.getBoundingClientRect(), hit = document.elementFromPoint(b.left + b.width / 2, b.bottom - 3);
+        if (hit && bar.contains(hit)) out.push(e.textContent.trim().slice(0, 30));
+      }
+      return { out, quote };
+    });
+    expect(covered.quote).toBeGreaterThan(10); expect(covered.out).toEqual([]);
   });
 
   for (const [w, h] of [[360, 640], [390, 844]]) {
