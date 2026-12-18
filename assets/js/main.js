@@ -3,7 +3,6 @@
   var cfg = window.GRINDAS_CONFIG;
   var P = window.Paving;
   var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (reduceMotion) document.documentElement.classList.add("reduce-motion");
   var IMG = "assets/img/photos/";
 
   /* ---------- Verslo duomenys ---------- */
@@ -17,12 +16,23 @@
   });
   // visi „Skambinti“ mygtukai veda tiesiai į telefoną
   document.querySelectorAll("[data-tel]").forEach(function (n) { n.setAttribute("href", biz.phoneHref); });
-  ["areaCall", "areaFoot"].forEach(function (id) {
-    var el = document.getElementById(id);
-    if (el) el.textContent = biz.serviceAreas.join(", ") + ".";
-  });
-  var areaInline = document.getElementById("areaInline");
-  if (areaInline) areaInline.textContent = biz.serviceAreas.join(", ") + ".";
+  document.getElementById("areaFoot").textContent = biz.serviceAreas.join(", ") + ".";
+  if (!cfg.demo) document.querySelectorAll(".demo-only, .demo-tag").forEach(function (n) { n.remove(); });
+
+  /* ---------- Skiltys atvaizduojamos slenkant (CSS content-visibility) ----------
+     Po pirmo lankytojo veiksmo likusios atvaizduojamos po vieną, kai naršyklė laisva,
+     o prieš šuolį į inkarą visos iškart, kad aukščiai būtų tikslūs. */
+  (function renderSections() {
+    var rest = Array.prototype.slice.call(document.querySelectorAll("main > .section")), started = false;
+    var idle = window.requestIdleCallback || function (f) { return setTimeout(f, 60); };
+    function show(n) { n.classList.add("is-rendered"); }
+    function next() { if (rest.length) { show(rest.shift()); idle(next); } }
+    function start() { if (!started) { started = true; idle(next); } }
+    function all() { rest.splice(0).forEach(show); }
+    if (location.hash) { all(); return; }
+    ["scroll", "pointerdown", "keydown"].forEach(function (t) { window.addEventListener(t, start, { once: true, passive: true }); });
+    document.addEventListener("click", function (e) { if (e.target.closest && e.target.closest('a[href^="#"]')) all(); }, true);
+  })();
 
   /* ---------- Antraštė ir navigacija ---------- */
   var header = document.querySelector(".site-header");
@@ -170,34 +180,13 @@
       btn.addEventListener("click", function () { open(li); });
       btn.addEventListener("pointerenter", preloadAll, { once: true });
     });
-    // nuorodos hero bloke: atidaro atitinkamą paslaugą ir nuslenka iki jos
-    function openById(id) {
-      var li = document.getElementById(id);
-      if (li && li.classList.contains("acc-item")) { preloadAll(); open(li); return true; }
-      return false;
-    }
-    document.querySelectorAll("[data-open-service]").forEach(function (a) {
-      a.addEventListener("click", function (e) {
-        var id = a.getAttribute("data-open-service");
-        if (!openById(id)) return;
-        e.preventDefault();
-        var li = document.getElementById(id), behavior = reduceMotion ? "auto" : "smooth";
-        if (window.innerWidth > 900) {
-          // kompiuteryje: kuo daugiau skyriaus su antrašte ir nuotrauka, bet atidarytas punktas turi tilpti iki galo
-          var head = document.getElementById("services-title").getBoundingClientRect().top + scrollY - 96;
-          var itemEnd = li.getBoundingClientRect().bottom + scrollY - innerHeight + 24;
-          window.scrollTo({ top: Math.max(head, itemEnd), behavior: behavior });
-        } else {
-          li.scrollIntoView({ behavior: behavior, block: "start" });
-        }
-        if (history.replaceState) history.replaceState(null, "", "#" + id);
-      });
-    });
-    if (location.hash) openById(location.hash.slice(1));
+    // tiesioginė nuoroda į paslaugą, pvz. #p-remontas
+    var linked = location.hash && document.getElementById(location.hash.slice(1));
+    if (linked && linked.classList.contains("acc-item")) open(linked);
   })();
 
-  /* ---------- Sluoksnių pjūvis (izometrinis, pagal apkrovą ir gruntą) ---------- */
-  (function layersDiagram() {
+  /* ---------- Sluoksnių pjūvis (izometrinis, pagal apkrovą ir gruntą): piešiamas tik pirmą kartą atvėrus ---------- */
+  function buildLayers() {
     var svg = document.getElementById("xsecSvg");
     if (!svg || !cfg.layers) return;
     var Calc = window.GrindasCalc;
@@ -364,127 +353,94 @@
     var replay = document.getElementById("xsecReplay");
     replay.addEventListener("click", play);
     if (reduceMotion) replay.hidden = true;
-    else fig.classList.add("pre-build");
-
-    // skiltis suskleista; animacija pati paleidžiama tik pirmą kartą atvėrus
-    var toggle = document.getElementById("layersToggle"), body = document.getElementById("layersBody");
-    var toggleLabel = toggle && toggle.querySelector(".layers-toggle-label"), played = false;
+    play();
+  }
+  (function layersToggle() {
+    var toggle = document.getElementById("layersToggle"), body = document.getElementById("layersBody"), service = document.getElementById("accb-4"), built = false;
+    if (!toggle || !body) return;
     function setOpen(open) {
-      if (!toggle || !body) return;
       body.hidden = !open;
       toggle.setAttribute("aria-expanded", open ? "true" : "false");
-      toggleLabel.textContent = open ? "Slėpti dangos sluoksnius" : "Rodyti dangos sluoksnius";
-      if (open && !played) { played = true; fig.classList.remove("pre-build"); play(); }
+      toggle.textContent = open ? "Slėpti dangos sluoksnius" : "Rodyti dangos sluoksnius";
+      if (!open) return;
+      body.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+      // schema piešiama po kadro, kad mygtukas sureaguotų iškart
+      if (!built) { built = true; requestAnimationFrame(function () { setTimeout(buildLayers, 0); }); }
     }
-    if (toggle) toggle.addEventListener("click", function () { setOpen(toggle.getAttribute("aria-expanded") !== "true"); });
-    function openFromHash() { if (location.hash === "#pagrindas") setOpen(true); }
-    openFromHash();
-    window.addEventListener("hashchange", openFromHash);
+    function showService() { if (service.getAttribute("aria-expanded") !== "true") service.click(); }
+    toggle.addEventListener("click", function () { setOpen(body.hidden); });
+    document.getElementById("layersClose").addEventListener("click", function () { showService(); setOpen(false); toggle.focus(); });
+    if (location.hash === "#pagrindas") { showService(); setOpen(true); }
   })();
 
-  /* ---------- Pažadas klientui ---------- */
-  document.querySelectorAll("[data-region]").forEach(function (n) { n.textContent = biz.region || ""; });
-
-  /* ---------- Prieš / po schema ---------- */
-  (function drawBeforeAfter() {
-    var before = document.getElementById("baBefore");
-    var after = document.getElementById("baAfter");
-    if (!before) return;
-    function common(svg, prefix) {
-      var defs = P.el("defs", {}, svg);
-      var hatch = P.el("pattern", { id: prefix + "-hatch", patternUnits: "userSpaceOnUse", width: 0.3, height: 0.3, patternTransform: "rotate(45)" }, defs);
-      P.el("line", { x1: 0, y1: 0, x2: 0, y2: 0.3, "class": "hatch-line" }, hatch);
-      return defs;
+  /* ---------- Dangų pavyzdžiai arba tikri darbai, nuotraukų didinimas ---------- */
+  (function gallery() {
+    var real = !!(cfg.projects && cfg.projects.length), items = real ? cfg.projects : cfg.gallery;
+    var list = document.getElementById("projects"), box = document.getElementById("lightbox"), cur = 0, opener = null;
+    if (!list || !items.length) return;
+    if (real) {
+      document.getElementById("works-title").textContent = "Atlikti darbai";
+      document.getElementById("worksNote").remove();
     }
-    function house(svg, prefix) {
-      P.el("rect", { x: -0.5, y: -0.5, width: 17, height: 3.4, fill: "#e3ded4" }, svg);
-      P.el("rect", { x: -0.5, y: -0.5, width: 17, height: 3.4, fill: "url(#" + prefix + "-hatch)", "class": "bld" }, svg);
-      P.el("rect", { x: 5.6, y: 2.7, width: 4.8, height: 0.2, "class": "garage-door" }, svg);
-      var t = P.el("text", { x: 8, y: 1.6, "class": "plan-label", "text-anchor": "middle" }, svg); t.textContent = "Garažas";
-      var t2 = P.el("text", { x: 2.2, y: 1.6, "class": "plan-label", "text-anchor": "middle" }, svg); t2.textContent = "Namas";
+    function src(it, w) { return IMG + it.img + "-" + w + ".webp"; }
+    function note(it) { return it.note || [it.place, it.area && it.area + " m²"].filter(Boolean).join(", "); }
+    function facts(it) {
+      var dl = document.createElement("dl");
+      dl.className = "case";
+      [["Medžiagos", it.materials], ["Ko reikėjo", it.problem], ["Ką padarėme", it.solution]].forEach(function (f) {
+        if (!f[1]) return; // tušti laukai nerodomi
+        var d = document.createElement("div");
+        d.innerHTML = "<dt></dt><dd></dd>";
+        d.firstChild.textContent = f[0]; d.lastChild.textContent = f[1];
+        dl.appendChild(d);
+      });
+      return dl.children.length ? dl : null;
     }
-    var d1 = common(before, "bb");
-    var lawnB = P.el("pattern", { id: "bb-lawn", patternUnits: "userSpaceOnUse", width: 0.7, height: 0.7 }, d1);
-    P.el("rect", { width: 0.7, height: 0.7, fill: "#7b8160" }, lawnB);
-    P.el("path", { d: "M.1 .2h.1M.45 .5h.1", stroke: "#6c7254", "stroke-width": 0.03 }, lawnB);
-    var grav = P.el("pattern", { id: "bb-grav", patternUnits: "userSpaceOnUse", width: 0.5, height: 0.5 }, d1);
-    P.el("rect", { width: 0.5, height: 0.5, fill: "#a59c8b" }, grav);
-    [[.08, .1, .05], [.3, .22, .04], [.18, .4, .06], [.42, .42, .035], [.4, .05, .03]].forEach(function (c) {
-      P.el("circle", { cx: c[0], cy: c[1], r: c[2], fill: "#8c8373" }, grav);
+    items.forEach(function (it, i) {
+      var li = document.createElement("li"), dl = facts(it);
+      li.className = "project" + (i < 3 ? " project-" + (i + 1) : "");
+      li.innerHTML = '<button type="button" class="project-photo"><img loading="lazy" decoding="async" alt="" width="' + it.w + '" height="' + it.h + '"></button>' +
+        '<div class="project-cap"><h3></h3><p></p></div>';
+      var btn = li.querySelector("button"), im = li.querySelector("img"), cap = li.querySelector(".project-cap");
+      im.alt = it.alt || it.title;
+      if (it.pos) im.style.objectPosition = it.pos;
+      im.sizes = "(max-width: 600px) 92vw, (max-width: 860px) 46vw, " + (i === 0 ? "54vw" : i < 3 ? "38vw" : "30vw");
+      im.srcset = src(it, 800) + " 800w, " + src(it, 1200) + " 1200w";
+      im.src = src(it, 800);
+      cap.querySelector("h3").textContent = it.title;
+      cap.querySelector("p").textContent = note(it);
+      if (dl) cap.appendChild(dl);
+      if (i < 3 || real) {
+        var a = document.createElement("a");
+        a.className = "link-btn";
+        a.href = "#kontaktai";
+        a.textContent = it.service === "takai" ? "Noriu panašios terasos" : "Noriu panašaus kiemo";
+        a.setAttribute("data-request", it.service || "kiemai");
+        a.setAttribute("data-sample", it.title);
+        cap.appendChild(a);
+      }
+      btn.setAttribute("aria-label", "Padidinti nuotrauką: " + it.title);
+      btn.addEventListener("click", function () { opener = btn; show(i); box.showModal(); });
+      list.appendChild(li);
     });
-    P.el("rect", { x: -1, y: -1, width: 18, height: 12, fill: "url(#bb-lawn)" }, before);
-    [[3.2, 7.8, 1.3, 0.7], [13.4, 5.6, 1.1, 0.8], [1.5, 4.6, 0.9, 0.5]].forEach(function (e) {
-      P.el("ellipse", { cx: e[0], cy: e[1], rx: e[2], ry: e[3], fill: "#8f7c62", opacity: 0.75 }, before);
+    function show(i) {
+      cur = (i + items.length) % items.length;
+      var it = items[cur], im = document.getElementById("lbImg");
+      im.src = src(it, 1200);
+      im.alt = it.alt || it.title;
+      document.getElementById("lbTitle").textContent = it.title;
+      document.getElementById("lbNote").textContent = note(it);
+    }
+    document.getElementById("lbPrev").addEventListener("click", function () { show(cur - 1); });
+    document.getElementById("lbNext").addEventListener("click", function () { show(cur + 1); });
+    document.getElementById("lbClose").addEventListener("click", function () { box.close(); });
+    box.addEventListener("click", function (e) { if (e.target === box) box.close(); });
+    box.addEventListener("keydown", function (e) {
+      if (e.key === "ArrowLeft") show(cur - 1);
+      if (e.key === "ArrowRight") show(cur + 1);
     });
-    P.el("path", { d: "M4.9 2.9 C5 5 4.6 7.5 4.2 10.5 L11.6 10.5 C11.3 7.5 11 5 11.1 2.9Z", fill: "url(#bb-grav)" }, before);
-    P.el("path", { d: "M6.3 3.2 C6.2 5.5 6 8 5.8 10.5", stroke: "#7d6f5c", "stroke-width": 0.45, fill: "none", "stroke-linecap": "round", opacity: 0.8 }, before);
-    P.el("path", { d: "M9.6 3.2 C9.6 5.5 9.7 8 9.9 10.5", stroke: "#7d6f5c", "stroke-width": 0.45, fill: "none", "stroke-linecap": "round", opacity: 0.8 }, before);
-    P.el("ellipse", { cx: 7.6, cy: 3.6, rx: 1.6, ry: 0.5, fill: "#7f8e96", opacity: 0.85 }, before);
-    P.el("ellipse", { cx: 9.8, cy: 6.4, rx: 0.6, ry: 0.3, fill: "#7f8e96", opacity: 0.8 }, before);
-    [[1.6, 3.4], [1.9, 4.6], [1.5, 5.9], [1.8, 7.3], [1.6, 8.7]].forEach(function (s, i) {
-      P.el("rect", { x: s[0], y: s[1], width: 0.8, height: 0.6, fill: "#a9a69e", transform: "rotate(" + (i % 2 ? 8 : -6) + " " + (s[0] + .4) + " " + (s[1] + .3) + ")" }, before);
-    });
-    house(before, "bb");
-
-    var d2 = common(after, "ba");
-    d2.appendChild(P.fromConfig("ba-drive", "betonines", "grafitas", "eglute"));
-    d2.appendChild(P.fromConfig("ba-path", "ploksciu", "sviesi", "perrisimas"));
-    var lawnA = P.el("pattern", { id: "ba-lawn", patternUnits: "userSpaceOnUse", width: 0.6, height: 0.6 }, d2);
-    P.el("rect", { width: 0.6, height: 0.6, fill: "#7d8a5d" }, lawnA);
-    P.el("path", { d: "M.1 .2h.08M.4 .45h.08", stroke: "#6e7b50", "stroke-width": 0.025 }, lawnA);
-    P.el("rect", { x: -1, y: -1, width: 18, height: 12, fill: "url(#ba-lawn)" }, after);
-    P.el("rect", { x: 4.8, y: 2.9, width: 6.4, height: 8, fill: "url(#ba-drive)" }, after);
-    P.el("rect", { x: 4.8, y: 2.9, width: 6.4, height: 8, "class": "curb" }, after);
-    P.el("rect", { x: 1.4, y: 2.9, width: 1.2, height: 8, fill: "url(#ba-path)" }, after);
-    P.el("rect", { x: 1.4, y: 2.9, width: 1.2, height: 8, "class": "curb curb-thin" }, after);
-    P.el("line", { x1: 4.95, y1: 3.15, x2: 11.05, y2: 3.15, "class": "channel" }, after);
-    house(after, "ba");
+    box.addEventListener("close", function () { if (opener) opener.focus(); });
   })();
-
-  (function slider() {
-    var stage = document.getElementById("baStage");
-    if (!stage) return;
-    var range = document.getElementById("baRange"), clip = document.getElementById("baClip"), handle = document.getElementById("baHandle");
-    function set(v) {
-      v = Math.max(0, Math.min(100, v));
-      clip.style.clipPath = "inset(0 0 0 " + v + "%)";
-      handle.style.left = v + "%";
-      range.value = Math.round(v);
-      range.setAttribute("aria-valuetext", "Rodoma " + Math.round(100 - v) + " % vaizdo „po“");
-    }
-    range.addEventListener("input", function () { set(parseFloat(range.value)); });
-    var dragging = false;
-    function fromEvent(e) { var r = stage.getBoundingClientRect(); return ((e.clientX - r.left) / r.width) * 100; }
-    stage.addEventListener("pointerdown", function (e) { if (e.button !== 0) return; dragging = true; stage.setPointerCapture(e.pointerId); set(fromEvent(e)); });
-    stage.addEventListener("pointermove", function (e) { if (dragging) set(fromEvent(e)); });
-    stage.addEventListener("pointerup", function () { dragging = false; });
-    stage.addEventListener("pointercancel", function () { dragging = false; });
-    set(50);
-  })();
-
-  /* ---------- Projektai (pavyzdiniai) ---------- */
-  var projects = [
-    { img: "ivaziavimas-tujos", w: 1400, h: 1118, pos: "18% 50%", title: "Įvažiavimas prie garažo", meta: "Kauno r., apie 70 m²", area: "≈ 70 m²",
-      alt: "Pilkų trinkelių įvažiavimas į garažą palei aukštą tujų gyvatvorę" },
-    { img: "namas-medinis-takas", w: 1600, h: 1067, title: "Takas iš plokščių prie namo", meta: "Vilniaus r., apie 45 m²", area: "≈ 45 m²",
-      alt: "Takas iš didelių plokščių su akmenukų siūlėmis prie medinio namo" },
-    { img: "terasa-laipteliai", w: 1600, h: 1000, title: "Terasa su laipteliais", meta: "Kaunas, apie 35 m²", area: "≈ 35 m²",
-      alt: "Pakelta plokščių terasa su lenktais betoniniais laipteliais rudenėjančiame sode" }
-  ];
-  var list = document.getElementById("projects");
-  if (list) projects.forEach(function (pr, i) {
-    var li = document.createElement("li");
-    li.className = "project project-" + (i + 1);
-    var srcset = pr.single ? "" : ' srcset="' + IMG + pr.img + "-800.webp 800w, " + IMG + pr.img + ".webp " + pr.w + 'w"';
-    li.innerHTML = '<figure class="project-photo"><img src="' + IMG + pr.img + (pr.single ? "" : "-800") + '.webp"' + srcset +
-      ' sizes="(max-width: 860px) 100vw, ' + (i === 0 ? "58vw" : "42vw") + '" width="' + pr.w + '" height="' + pr.h + '" loading="lazy" decoding="async" alt=""><span class="tape-tag" aria-hidden="true">' + pr.area + '</span></figure>' +
-      '<div class="project-cap"><h3></h3><p></p></div>';
-    li.querySelector("img").alt = pr.alt;
-    if (pr.pos) li.querySelector("img").style.objectPosition = pr.pos;  // kur laikyti kadrą, kai nuotrauka apkerpama
-    li.querySelector("h3").textContent = pr.title;
-    li.querySelector("p").textContent = pr.meta;
-    list.appendChild(li);
-  });
 
   /* ---------- Socialiniai tinklai ---------- */
   (function social() {
@@ -496,17 +452,12 @@
     var soc = cfg.social || {};
     document.querySelectorAll("[data-social]").forEach(function (box) {
       ["facebook", "instagram"].forEach(function (k) {
+        if (!soc[k]) return; // nuoroda neįrašyta config.js: ikonos nerodome
         var a = document.createElement("a");
         a.className = "social-link";
         a.innerHTML = icons[k];
-        if (soc[k]) {
-          a.href = soc[k]; a.target = "_blank"; a.rel = "noopener";
-          a.setAttribute("aria-label", names[k]);
-        } else {
-          // nuoroda dar neįrašyta config.js: ikona matoma, bet niekur neveda
-          a.href = "#"; a.setAttribute("aria-label", names[k] + " (nuoroda bus pridėta)"); a.title = names[k] + ": nuoroda bus pridėta";
-          a.addEventListener("click", function (e) { e.preventDefault(); });
-        }
+        a.href = soc[k]; a.target = "_blank"; a.rel = "noopener";
+        a.setAttribute("aria-label", names[k]);
         box.appendChild(a);
       });
     });
@@ -516,31 +467,32 @@
   (function reviews() {
     var r = cfg.reviews, list = document.getElementById("reviewList");
     if (!r || !list) return;
-    document.getElementById("gScore").textContent = r.rating;
-    document.getElementById("gCount").textContent = r.count + " atsiliepimai Google";
-    var g = document.getElementById("gRating");
-    if (r.googleUrl) g.href = r.googleUrl;
-    else { g.removeAttribute("target"); g.addEventListener("click", function (e) { e.preventDefault(); }); }
-    g.setAttribute("aria-label", "Google įvertinimas " + r.rating + " iš 5, " + r.count + " atsiliepimai");
+    if (!r.show) { document.getElementById("atsiliepimai").remove(); return; }
+    document.getElementById("reviewsDemo").hidden = !r.demo;
+    if (r.googleUrl && !r.demo) {
+      document.getElementById("reviewsLink").href = r.googleUrl;
+      document.getElementById("reviewsLink").hidden = false;
+    }
     r.items.forEach(function (it) {
       var li = document.createElement("li");
       li.className = "review";
-      li.innerHTML = '<div class="review-stars" aria-label=""></div><blockquote></blockquote><p class="review-who"><strong></strong><span></span></p>';
+      li.innerHTML = '<div class="review-stars" role="img" aria-label=""></div><blockquote></blockquote><p class="review-who"><strong></strong><span></span></p>';
       var stars = li.querySelector(".review-stars");
       stars.textContent = "★★★★★".slice(0, it.stars) + "☆☆☆☆☆".slice(0, 5 - it.stars);
       stars.setAttribute("aria-label", it.stars + " iš 5");
+      if (r.demo) stars.remove();
       li.querySelector("blockquote").textContent = it.text;
       li.querySelector("strong").textContent = it.name + ", " + it.place;
       li.querySelector(".review-who span").textContent = it.work;
       list.appendChild(li);
     });
-    document.getElementById("reviewsDemo").hidden = !r.demo;
   })();
 
   /* ---------- Skaičiai „Apie mus“: skaičiuojami nuo nulio, po jais išsivynioja ruletė ---------- */
   (function trustStats() {
     var t = cfg.trust, ul = document.getElementById("trustStats");
     if (!t || !ul) return;
+    document.getElementById("trustDemo").hidden = !t.demo;
     var items = t.stats.map(function (st, i) {
       var li = document.createElement("li");
       li.style.setProperty("--i", i);
@@ -561,7 +513,7 @@
       if (!ents[0].isIntersecting) return;
       io.disconnect();
       ul.classList.add("is-counting");
-      var t0 = performance.now(), dur = 1400;
+      var t0 = performance.now(), dur = 900;
       (function frame(now) {
         var k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3);
         items.forEach(function (it) { render(it, e); });
@@ -572,12 +524,29 @@
     io.observe(ul);
   })();
 
-  /* ---------- Skambučio juosta telefone (rodoma praslinkus hero) ---------- */
-  (function callBar() {
-    var bar = document.querySelector(".call-bar");
-    if (!bar || !hero) return;
-    function upd() { bar.classList.toggle("is-visible", window.scrollY > hero.offsetHeight * 0.6); }
-    window.addEventListener("scroll", upd, { passive: true });
-    upd();
+  /* ---------- Apatinė juosta telefone ----------
+     Skaičiuoklėje rodo kainą ir kelią į užklausą, kitur – skambutį. Slepiama, kai tas pats veiksmas jau ekrane
+     (hero, skaičiuoklės rezultatas, užklausa, poraštė) ir kai pildomas laukas, kad nieko neuždengtų. */
+  (function actionBar() {
+    var bar = document.getElementById("actionBar");
+    if (!bar || !hero || !("IntersectionObserver" in window)) return;
+    var seen = {}, typing = false;
+    function upd() {
+      var price = (window.GrindasQuote || {}).price || "", mode = "call";
+      if (seen.hero || seen.quote || seen.request || seen.footer || typing) mode = "off";
+      else if (seen.calc) mode = price ? "quote" : "off";
+      document.getElementById("abPrice").textContent = price;
+      bar.setAttribute("data-mode", mode);
+    }
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) { seen[e.target.dataset.seen] = e.isIntersecting; });
+      upd();
+    }, { rootMargin: "-76px 0px -72px 0px" });
+    var watch = { hero: hero, calc: document.getElementById("skaiciuokle"), quote: document.querySelector(".quote-main"),
+      request: document.getElementById("kontaktai"), footer: document.querySelector(".site-footer") };
+    Object.keys(watch).forEach(function (k) { watch[k].dataset.seen = k; io.observe(watch[k]); });
+    document.addEventListener("focusin", function (e) { typing = e.target.matches("input[type=text], textarea, select"); upd(); });
+    document.addEventListener("focusout", function () { typing = false; upd(); });
+    document.addEventListener("grindas:quote", upd);
   })();
 })();

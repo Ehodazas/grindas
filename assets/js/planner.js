@@ -1,32 +1,28 @@
 /*
- * Kiemo planuoklis: geometrija, kiekiai, orientacinė kaina ir SVG planas.
- * Skaičiavimai atskirti į calc.js.
+ * Kainos skaičiuoklė: formos būsena, rezultatas ir pagalbinis dangos vaizdas.
+ * Skaičiavimai – calc.js. Rezultatą kitoms dalims (užklausai, apatinei juostai) praneša įvykis "grindas:quote".
  */
 (function () {
   "use strict";
   var cfg = window.GRINDAS_CONFIG;
   var P = window.Paving;
-  var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-  /* Skaičiavimai — assets/js/calc.js (testuojami tests/calc.test.js) */
   var Calc = window.GrindasCalc;
-  var parseNum = Calc.parseNum, validate = Calc.validate, estimate = Calc.estimate, fmtNum = Calc.fmtNum;
+  var parseNum = Calc.parseNum, fmtNum = Calc.fmtNum;
+  var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function $(id) { return document.getElementById(id); }
   function fmtEur(v) { return fmtNum(v, 0) + " €"; }
 
-  /* ---------- UI ---------- */
-
-  var form = document.getElementById("plannerForm");
+  var form = $("plannerForm");
   if (!form) return;
-  var svg = document.getElementById("plannerSvg");
+  var svg = $("plannerSvg");
 
   var state = {
-    shape: "rect", a: 12, b: 7, ca: 5, cb: 3,
-    use: "kiemas", material: "betonines", pattern: "eglute", color: "grafitas",
-    prep: true, curbs: true, waste: 10, wasteTouched: false
+    mode: "m2", area: NaN, areaEmpty: true, shape: "rect", a: NaN, b: NaN, ca: NaN, cb: NaN,
+    use: "kiemas", material: "betonines", materials: true, pattern: "perrisimas", color: "pilka", prep: "nezinau", curbs: true
   };
-  var shown = { a: 12, b: 7, ca: 5, cb: 3, shape: "rect" }; // geometrija, kuri šiuo metu nupiešta
-  var lastValid = null;
-  var patSeq = 0;
+  var shown = { a: 9, b: 6, ca: 3, cb: 2, shape: "rect" }; // geometrija, kuri šiuo metu nupiešta
+  var patSeq = 0, visualReady = false;
+  var touched = {}; // laukai, kuriuos lankytojas pats pildė ar pasirinko
 
   function chip(container, name, value, label, checked, extraHtml) {
     var l = document.createElement("label");
@@ -35,23 +31,19 @@
       (extraHtml || "") + "<span>" + label + "</span>";
     container.appendChild(l);
   }
-
   function buildUse() {
-    var c = document.getElementById("useChips");
-    Object.keys(cfg.uses).forEach(function (k) { chip(c, "use", k, cfg.uses[k].label, k === state.use); });
+    Object.keys(cfg.uses).forEach(function (k) { chip($("useChips"), "use", k, cfg.uses[k].label, k === state.use); });
   }
   function buildMaterials() {
-    var c = document.getElementById("materialChips");
-    Object.keys(cfg.materials).forEach(function (k) {
-      var m = cfg.materials[k];
-      chip(c, "material", k, m.label + ' <small>' + m.unitLabel + "</small>", k === state.material);
-    });
+    var c = $("materialChips");
+    Object.keys(cfg.materials).forEach(function (k) { chip(c, "material", k, cfg.materials[k].label, k === state.material); });
+    chip(c, "material", "nezinau", "Nežinau", state.material === "nezinau");
   }
   function buildPatterns() {
     var c = document.getElementById("patternChips");
     c.innerHTML = "";
     var m = cfg.materials[state.material];
-    if (m.patterns.indexOf(state.pattern) < 0) state.pattern = m.patterns[0];
+    if (!m) return;
     m.patterns.forEach(function (k) {
       var id = "pp-" + k + "-" + state.material;
       var mini = '<svg class="chip-pat" viewBox="0 0 1.2 0.6" aria-hidden="true"><defs></defs><rect width="1.2" height="0.6" fill="url(#' + id + ')"/></svg>';
@@ -64,7 +56,7 @@
     var c = document.getElementById("colorChips");
     c.innerHTML = "";
     var m = cfg.materials[state.material];
-    if (!m.colors[state.color]) state.color = Object.keys(m.colors)[0];
+    if (!m) return;
     Object.keys(m.colors).forEach(function (k) {
       var col = m.colors[k];
       var stops = col.hex.map(function (h, i) {
@@ -79,30 +71,29 @@
     });
   }
 
+  /* Raštai ir spalvos priklauso nuo dangos; miniatiūros braižomos tik atvėrus „Tikslinti“ */
+  function syncLook() {
+    var m = cfg.materials[state.material];
+    if (!m) return;
+    if (m.patterns.indexOf(state.pattern) < 0) state.pattern = m.patterns[0];
+    if (!m.colors[state.color]) state.color = Object.keys(m.colors)[0];
+    if ($("calcMore").open) { buildPatterns(); buildColors(); }
+  }
+
   function readForm() {
     var fd = new FormData(form);
-    state.shape = fd.get("shape");
-    state.a = parseNum(fd.get("a"));
-    state.b = parseNum(fd.get("b"));
-    state.ca = parseNum(fd.get("ca"));
-    state.cb = parseNum(fd.get("cb"));
     state.use = fd.get("use") || state.use;
-    state.prep = fd.get("prep") === "yes";
+    state.material = fd.get("material") || state.material;
+    state.materials = fd.get("materials") !== "no";
+    state.prep = fd.get("prep") === "nezinau" ? "nezinau" : fd.get("prep") === "yes";
     state.curbs = !!fd.get("curbs");
-    state.waste = parseInt(fd.get("waste"), 10);
+    state.shape = fd.get("shape");
+    state.area = parseNum(fd.get("area"));
+    state.areaEmpty = !String(fd.get("area")).trim();
+    ["a", "b", "ca", "cb"].forEach(function (k) { state[k] = parseNum(fd.get(k)); });
   }
 
-  function setWasteSuggest() {
-    var sug = cfg.patterns[state.pattern].waste;
-    document.getElementById("wasteSuggest").textContent = sug;
-    if (!state.wasteTouched) {
-      form.elements.waste.value = sug;
-      state.waste = sug;
-    }
-    form.elements.wasteOut.value = form.elements.waste.value + " %";
-  }
-
-  /* ---------- SVG planas ---------- */
+  /* ---------- Vaizdas: braižomas tik atvėrus „Tikslinti“ ---------- */
 
   var gGrid, gFill, gCut, gEdge, gDims, defs, clipPath;
 
@@ -176,7 +167,7 @@
     shown.shape = target.shape;
     var id = ++tweenId;
     if (reduceMotion) { assign(target); drawGeometry(shownWithShape()); return; }
-    var t0 = performance.now(), dur = 320;
+    var t0 = performance.now(), dur = 240;
     function step(now) {
       if (id !== tweenId) return;
       var k = Math.min(1, (now - t0) / dur);
@@ -195,15 +186,13 @@
 
   var currentFillKey = "";
   function drawFill() {
-    var key = state.material + state.color + state.pattern;
+    var v = visualChoice(), key = v.material + v.color + v.pattern;
     if (key === currentFillKey) return;
     currentFillKey = key;
     var id = "pv-pat-" + (++patSeq);
-    var pat = P.fromConfig(id, state.material, state.color, state.pattern);
+    var pat = P.fromConfig(id, v.material, v.color, v.pattern);
     defs.appendChild(pat);
     var r = P.el("rect", { x: -1, y: -1, width: 70, height: 70, fill: "url(#" + id + ")", "class": "pv-fill" }, gFill);
-    var detail = document.getElementById("pvDetailRect");
-    if (detail) detail.setAttribute("fill", "url(#" + id + ")");
     var olds = Array.prototype.slice.call(gFill.querySelectorAll(".pv-fill")).filter(function (n) { return n !== r; });
     if (reduceMotion || !olds.length) {
       cleanup();
@@ -212,7 +201,7 @@
       // eslint-disable-next-line no-unused-expressions
       r.getBoundingClientRect();
       r.classList.remove("is-entering");
-      setTimeout(cleanup, 380);
+      setTimeout(cleanup, 240);
     }
     function cleanup() {
       olds.forEach(function (o) {
@@ -224,205 +213,247 @@
     }
   }
 
-  /* ---------- Rezultatai ---------- */
+  /* Kol danga nepasirinkta, vaizde rodoma sąlyginė pilka danga */
+  function visualChoice() {
+    if (cfg.materials[state.material]) return { material: state.material, color: state.color, pattern: state.pattern };
+    return { material: "betonines", color: "pilka", pattern: "perrisimas" };
+  }
+  function visualGeometry() {
+    if (state.mode === "dims") return { shape: state.shape, a: state.a, b: state.b, ca: state.ca, cb: state.cb };
+    var m = Calc.measure(state);
+    return { shape: "rect", a: m.a, b: m.b, ca: 1, cb: 1 };
+  }
+  function drawVisual() {
+    if (!$("calcMore").open) return;
+    if (!visualReady) { visualReady = true; initSvg(); drawGeometry(shownWithShape()); }
+    drawFill();
+    if (quote.status === "ok") animateGeometry(visualGeometry());
+    var known = cfg.materials[state.material];
+    $("plannerSvgDesc").textContent = (known ? known.label + ", raštas: " + cfg.patterns[state.pattern].label.toLowerCase() + "." : "Danga dar nepasirinkta, rodoma sąlyginė.") +
+      (state.mode === "m2" ? " Forma sąlyginė, pagal įvestą plotą." : "") + " Vaizdas padeda išsirinkti, tai ne techninis projektas.";
+  }
 
-  function showErrors(v) {
-    ["a", "b", "ca", "cb"].forEach(function (k) {
-      var input = form.elements[k];
-      var msg = v.errors[k] || "";
-      var active = k === "a" || k === "b" || state.shape === "l";
-      document.getElementById("err-" + k).textContent = active ? msg : "";
-      input.setAttribute("aria-invalid", active && msg ? "true" : "false");
+  /* ---------- Rezultatas ---------- */
+
+  var quote = { status: "empty" };
+  var dimKeys = function () { return ["a", "b"].concat(state.shape === "l" ? ["ca", "cb"] : []); };
+
+  function getQuote() {
+    if (state.mode === "dims") {
+      var vals = dimKeys().map(function (k) { return form.elements[k].value.trim(); });
+      var bad = vals.some(function (v) { return v && isNaN(parseNum(v)); });
+      if (!bad && vals.some(function (v) { return !v; })) return { status: "empty" };
+    }
+    return Calc.quote(state);
+  }
+
+  function showErrors(errors) {
+    ["area", "a", "b", "ca", "cb"].forEach(function (k) {
+      var msg = (touched[k] && form.elements[k].value.trim() && errors[k]) || "";
+      $("err-" + k).textContent = msg;
+      form.elements[k].setAttribute("aria-invalid", msg ? "true" : "false");
     });
   }
 
-  function render(opts) {
-    opts = opts || {};
-    readForm();
-    form.classList.toggle("is-l", state.shape === "l");
-    var mat = cfg.materials[state.material];
-    var warn = document.getElementById("materialWarn");
-    var notFor = mat.notFor && mat.notFor.indexOf(state.use) >= 0;
-    warn.hidden = !notFor;
-    warn.textContent = notFor ? mat.notForNote : "";
+  var priceAnim;
+  function setPrice(text) {
+    var el = $("priceBig");
+    if (el.textContent === text) return;
+    el.textContent = text;
+    if (reduceMotion || !el.animate) return;
+    if (priceAnim) priceAnim.cancel(); // greitai keičiant pasirinkimus ankstesnis perėjimas nutraukiamas
+    priceAnim = el.animate([{ opacity: 0.4 }, { opacity: 1 }], { duration: 120, easing: "ease-out" });
+  }
 
-    var v = validate(state);
-    showErrors(v);
-    var errEl = document.getElementById("plannerError");
-    var hasErr = Object.keys(v.errors).length > 0 || !!v.form;
-    document.querySelector(".pv-results").classList.toggle("is-stale", hasErr);
-    var sendBtn = document.getElementById("sendPlan");
-    if (sendBtn) sendBtn.disabled = hasErr;
-
-    drawFill();
-
-    if (hasErr) {
-      errEl.hidden = false;
-      errEl.textContent = v.form || "Patikrinkite pažymėtus laukus. Rodomas paskutinis teisingas skaičiavimas.";
-      return;
+  function upper(t) { return t.charAt(0).toUpperCase() + t.slice(1); }
+  function inText() {
+    var names = {
+      material: "danga su atsarga pjovimui", labor: "klojimas ir siūlės", prep: "kasimas, grunto išvežimas, skaldos pagrindas",
+      curbs: (state.materials ? "borteliai" : "bortelių montavimas") + " (apie " + fmtNum(quote.perimeter) + " m)", mob: "technikos atvežimas"
+    };
+    return upper(quote.items.map(function (it) { return names[it.key]; }).join(", ")) + ".";
+  }
+  function outText() {
+    var o = [];
+    if (!state.materials) o.push(state.curbs ? "trinkelės ir borteliai" : "trinkelės");
+    if (state.prep === false) o.push("pagrindo paruošimas");
+    if (!state.curbs) o.push("borteliai");
+    return upper(o.concat(["latakai ir šulinėliai", "senos dangos ardymas", "laiptai", "atraminės sienelės", "vejos atkūrimas"]).join(", ")) + ".";
+  }
+  function assumeText() {
+    var a = [];
+    if (state.prep === "nezinau") a.push("Laikome, kad pagrindą reikia ruošti.");
+    if (state.material === "nezinau") a.push("Danga nepasirinkta, todėl intervalas apima nuo betoninių iki klinkerio trinkelių. Pasirinkus dangą jis susiaurės.");
+    if (known() && !(touched.pattern && touched.color)) {
+      a.push("Spalva: " + cfg.materials[state.material].colors[state.color].label.toLowerCase() + ", raštas: " + cfg.patterns[state.pattern].label.toLowerCase() + ". Kiti gali kainuoti daugiau.");
     }
-    errEl.hidden = true;
+    if (state.mode === "m2" && state.curbs) a.push("Bortelių ilgis įvertintas pagal plotą. Įvedus ilgį ir plotį, jis bus tikslesnis.");
+    if (cfg.uses[state.use].note) a.push(cfg.uses[state.use].note);
+    if (quote.belowMinimum) a.push("Mažiems darbams kaina dažnai tariama individualiai, nes technikos atvežimas sudaro didelę dalį.");
+    a.push("Gruntas ir privažiavimas įprasti.");
+    return a.join(" ");
+  }
+  function known() { return !!cfg.materials[state.material]; }
+  function fmtArea(v) { return fmtNum(v, v % 1 ? 1 : 0) + " m²"; }
 
-    animateGeometry({ shape: state.shape, a: state.a, b: state.b, ca: state.ca, cb: state.cb });
-
-    var est = estimate(state);
-    lastValid = { state: JSON.parse(JSON.stringify(state)), est: est };
-
-    document.getElementById("rArea").textContent = fmtNum(est.area, 2) + " m²";
-    document.getElementById("rPerim").textContent = fmtNum(est.perimeter, 1) + " m";
-    document.getElementById("rQty").textContent = fmtNum(est.qtyM2, 1) + " m²";
-    document.getElementById("rQtySub").textContent = "apie " + fmtNum(est.pieces) + " vnt. " + mat.unitLabel + ", atsarga " + est.waste + " %";
-
-    var tb = document.getElementById("estimateBody");
+  function fillBreakdown() {
+    if (quote.status !== "ok") return;
+    var tb = $("estimateBody");
     tb.innerHTML = "";
-    est.items.forEach(function (it) {
+    quote.items.forEach(function (it) {
       var tr = document.createElement("tr");
-      tr.innerHTML = "<th scope=\"row\"></th><td>" + fmtEur(it.low) + "</td><td>" + fmtEur(it.high) + "</td>";
+      tr.innerHTML = '<th scope="row"></th><td>' + fmtEur(it.low) + "</td><td>" + fmtEur(it.high) + "</td>";
       tr.firstChild.textContent = it.label;
       tb.appendChild(tr);
     });
-    document.getElementById("tLow").textContent = fmtEur(est.low);
-    document.getElementById("tHigh").textContent = fmtEur(est.high);
-    var big = document.getElementById("priceBig");
-    if (big) big.textContent = fmtNum(est.low, 0) + " – " + fmtEur(est.high);
+    $("tLow").textContent = fmtEur(quote.low);
+    $("tHigh").textContent = fmtEur(quote.high);
+  }
 
-    var mn = document.getElementById("minOrderNote");
-    mn.hidden = !est.belowMinimum;
-    mn.textContent = est.belowMinimum ? "Nedideliems darbams (iki ~" + fmtEur(cfg.minimumOrder) + ") kaina dažnai skaičiuojama individualiai, nes technikos atvežimas sudaro didelę dalį." : "";
+  function render() {
+    readForm();
+    var lForm = state.shape === "l";
+    if (lForm && state.mode !== "dims") setMode("dims");
+    form.querySelector(".l-only").hidden = !lForm;
+    $("patternRow").hidden = $("colorRow").hidden = !known();
 
-    var cap = document.getElementById("plannerSvgDesc");
-    cap.textContent = (state.shape === "l" ? "L formos plotas" : "Stačiakampis plotas") + ", " + fmtNum(est.area, 2) + " m². " +
-      mat.label + ", " + cfg.patterns[state.pattern].label.toLowerCase() + ", " + mat.colors[state.color].label.toLowerCase() +
-      ". Tinklelis: 1 m.";
+    quote = getQuote();
+    showErrors(quote.errors || {});
+    var ok = quote.status === "ok";
+    $("quoteBox").setAttribute("data-status", quote.status);
+    $("quoteScope").hidden = $("breakdown").hidden = !ok;
+    if (ok) {
+      setPrice(fmtNum(quote.low) + " – " + fmtEur(quote.high));
+      $("priceM2").textContent = quote.perM2[0] + "–" + quote.perM2[1] + " € už m², plotas " + fmtArea(quote.area);
+      $("quoteMsg").textContent = "";
+      $("qIn").textContent = inText();
+      $("qOut").textContent = outText();
+      $("qAssume").textContent = assumeText();
+      if ($("breakdown").open) fillBreakdown();
+    } else {
+      setPrice({ empty: "Įveskite plotą", invalid: "Kaina neapskaičiuota", individual: "Tik individualiai" }[quote.status]);
+      $("priceM2").textContent = "";
+      $("quoteMsg").textContent = {
+        empty: state.mode === "dims" ? "Kaina atsiras įvedus visus matmenis." : "Užtenka apytikslio skaičiaus.",
+        invalid: "Ankstesnė suma nebegalioja. Pataisykite pažymėtą lauką arba palikite užklausą be skaičiuoklės.",
+        individual: quote.reason + " Palikite užklausą, pasirinkimus perkelsime."
+      }[quote.status];
+    }
+    drawVisual();
+    publish();
+  }
+
+  /* ---------- Ryšys su užklausa ---------- */
+
+  function describe() {
+    // spalva ir raštas rašomi tik tada, kai lankytojas juos pats pasirinko
+    var m = cfg.materials[state.material], dims = "", look = "";
+    if (m && touched.color) look += ", " + m.colors[state.color].label.toLowerCase();
+    if (m && touched.pattern) look += ", raštas: " + cfg.patterns[state.pattern].label.toLowerCase();
+    if (state.mode === "dims") {
+      dims = " (" + (state.shape === "l" ? "L forma " : "") + P.fmtM(state.a) + " × " + P.fmtM(state.b) +
+        (state.shape === "l" ? ", be kampo " + P.fmtM(state.ca) + " × " + P.fmtM(state.cb) : "") + ")";
+    }
+    var rows = [
+      ["Darbai", cfg.uses[state.use].label],
+      ["Plotas", fmtArea(quote.area) + (dims || ", apytiksliai")],
+      ["Danga", m ? m.label + look : "dar nežinau"],
+      ["Medžiagos", state.materials ? "perka įmonė" : "perku pats"],
+      ["Pagrindas", state.prep === "nezinau" ? "nežinau" : state.prep ? "reikia ruošti" : "jau paruoštas"],
+      ["Borteliai", state.curbs ? "taip" : "ne"]
+    ];
+    if (quote.status === "ok") {
+      rows.push(["Preliminari kaina su PVM", fmtNum(quote.low) + " – " + fmtEur(quote.high)]);
+      rows.push(["Pasirinkimai skaičiuoklėje", location.origin + location.pathname + "?" + Calc.encodePlan(state) + "#skaiciuokle"]);
+    }
+    return rows;
+  }
+  var notify = 0;
+  function publish() {
+    var ok = quote.status === "ok", usable = ok || quote.status === "individual";
+    window.GrindasQuote = {
+      status: quote.status, use: state.use, area: usable ? quote.area : null,
+      price: ok ? fmtNum(quote.low) + " – " + fmtEur(quote.high) : "", rows: usable ? describe() : null
+    };
+    // užklausa ir apatinė juosta atsinaujina po kadro, kad kaina lauke atsirastų nelaukdama
+    if (notify) return;
+    notify = requestAnimationFrame(function () {
+      setTimeout(function () { notify = 0; document.dispatchEvent(new CustomEvent("grindas:quote")); }, 0);
+    });
   }
 
   /* ---------- Įvykiai ---------- */
 
-  form.addEventListener("input", function (ev) {
-    var t = ev.target;
-    if (t.name === "waste") { state.wasteTouched = true; form.elements.wasteOut.value = t.value + " %"; }
-    render();
-  });
-  form.addEventListener("change", function (ev) {
-    var t = ev.target;
-    if (t.name === "material") {
-      state.material = t.value;
-      buildPatterns(); buildColors(); setWasteSuggest();
-    } else if (t.name === "pattern") {
-      state.pattern = t.value; setWasteSuggest();
-    } else if (t.name === "color") {
-      state.color = t.value;
+  function setMode(mode) {
+    state.mode = mode;
+    form.querySelector('[data-mode="m2"]').hidden = mode !== "m2";
+    form.querySelector('[data-mode="dims"]').hidden = mode !== "dims";
+    $("modeToggle").textContent = mode === "dims" ? "Įvesti tik plotą m²" : "Įvesti ilgį ir plotį";
+  }
+  $("modeToggle").addEventListener("click", function () {
+    var dims = state.mode !== "dims";
+    if (!dims) { // L forma turi prasmę tik su matmenimis; jau žinomas plotas perkeliamas
+      if (quote.area) form.elements.area.value = String(Math.round(quote.area * 10) / 10).replace(".", ",");
+      form.querySelector('input[name="shape"][value="rect"]').checked = true;
     }
+    setMode(dims ? "dims" : "m2");
+    render();
+    form.elements[dims ? "a" : "area"].focus();
+  });
+  form.addEventListener("input", function (ev) {
+    var n = ev.target.name;
+    if (n === "material") { state.material = ev.target.value; syncLook(); }
+    if (n === "pattern") state.pattern = ev.target.value;
+    if (n === "color") state.color = ev.target.value;
+    touched[n] = true;
     render();
   });
   form.addEventListener("submit", function (e) { e.preventDefault(); });
+  $("breakdown").addEventListener("toggle", fillBreakdown);
+  $("calcMore").addEventListener("toggle", function () { syncLook(); drawVisual(); });
 
-  document.getElementById("wasteReset").addEventListener("click", function () {
-    state.wasteTouched = false; setWasteSuggest(); render();
-  });
-
-  /* Vaizdas: iš viršaus arba perspektyva */
   var pvFigure = document.querySelector(".pv-figure");
   document.querySelectorAll(".pv-view").forEach(function (btn) {
     btn.addEventListener("click", function () {
-      var iso = btn.getAttribute("data-view") === "iso";
-      pvFigure.classList.toggle("is-iso", iso);
-      document.querySelectorAll(".pv-view").forEach(function (b) {
-        b.setAttribute("aria-pressed", b === btn ? "true" : "false");
-      });
+      pvFigure.classList.toggle("is-iso", btn.getAttribute("data-view") === "iso");
+      document.querySelectorAll(".pv-view").forEach(function (b) { b.setAttribute("aria-pressed", b === btn ? "true" : "false"); });
     });
   });
 
-  /* ---------- Plano siuntimas sąmatai ---------- */
-
-  function planUrl(s) {
-    return location.origin + location.pathname + "?" + Calc.encodePlan(s) + "#planuoklis";
-  }
-
-  function planText() {
-    var s = lastValid.state, e = lastValid.est, m = cfg.materials[s.material];
-    var dims = s.shape === "l"
-      ? "L forma " + P.fmtM(s.a) + " × " + P.fmtM(s.b) + ", be kampo " + P.fmtM(s.ca) + " × " + P.fmtM(s.cb)
-      : "stačiakampis " + P.fmtM(s.a) + " × " + P.fmtM(s.b);
-    return [
-      "Sveiki,",
-      "",
-      "norėčiau gauti sąmatą pagal šį planą:",
-      "",
-      "- Plotas: " + fmtNum(e.area, 2) + " m² (" + dims + ")",
-      "- Paskirtis: " + cfg.uses[s.use].label,
-      "- Danga: " + m.label + " " + m.unitLabel + ", " + m.colors[s.color].label.toLowerCase(),
-      "- Raštas: " + cfg.patterns[s.pattern].label,
-      "- Pagrindas: " + (s.prep ? "reikia paruošti" : "jau yra"),
-      "- Borteliai: " + (s.curbs ? "taip, apie " + fmtNum(e.perimeter, 1) + " m" : "ne"),
-      "- Medžiagų su atsarga: " + fmtNum(e.qtyM2, 1) + " m² (atsarga " + e.waste + " %)",
-      "- Orientacinė kaina planuoklyje: " + fmtEur(e.low) + " – " + fmtEur(e.high),
-      "",
-      "Planas planuoklyje: " + planUrl(s),
-      "",
-      "Objekto adresas: ",
-      "Vardas: ",
-      "Telefonas: "
-    ].join("\n");
-  }
-
-  var sendPlan = document.getElementById("sendPlan");
-  if (sendPlan) sendPlan.addEventListener("click", function () {
-    if (!lastValid) return;
-    var s = lastValid.state;
-    var subject = "Sąmatos užklausa: " + cfg.uses[s.use].label.toLowerCase() + ", " + fmtNum(lastValid.est.area, 0) + " m²";
-    window.location.href = "mailto:" + cfg.business.email + "?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(planText());
+  /* Paslaugų mygtukai perkelia darbų tipą į skaičiuoklę */
+  document.querySelectorAll("[data-calc]").forEach(function (a) {
+    a.addEventListener("click", function () {
+      var use = a.getAttribute("data-calc");
+      if (!use) return;
+      form.querySelector('input[name="use"][value="' + use + '"]').checked = true;
+      render();
+    });
   });
 
-  var copyPlan = document.getElementById("copyPlan");
-  if (copyPlan) copyPlan.addEventListener("click", function () {
-    if (!lastValid) return;
-    var text = planText(), status = document.getElementById("copyStatus");
-    function done(ok) { status.textContent = ok ? "Nukopijuota: įklijuokite į Viber, Messenger ar el. laišką." : "Nepavyko nukopijuoti."; }
-    if (navigator.clipboard && window.isSecureContext) {
-      navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(false); });
-    } else {
-      var ta = document.createElement("textarea");
-      ta.value = text; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.opacity = "0";
-      document.body.appendChild(ta); ta.select();
-      try { done(document.execCommand("copy")); } catch (e) { done(false); }
-      ta.remove();
-    }
-  });
-
-  /* Atidarius nuorodą su planu, planuoklis užpildomas tais pačiais pasirinkimais */
+  /* Nuoroda su pasirinkimais užpildo skaičiuoklę */
   var shared = null;
   try {
-    var sp = new URLSearchParams(location.search);
-    if (sp.get("planas")) {
-      var o = {};
-      sp.forEach(function (v, k) { o[k] = v; });
-      shared = Calc.decodePlan(o);
-    }
+    var o = {};
+    new URLSearchParams(location.search).forEach(function (v, k) { o[k] = v; });
+    shared = Calc.decodePlan(o);
   } catch (e) { shared = null; }
-  if (shared) {
-    state.use = shared.use; state.material = shared.material; state.pattern = shared.pattern; state.color = shared.color;
-    state.waste = shared.waste;
-    state.wasteTouched = shared.waste !== cfg.patterns[shared.pattern].waste;
-  }
+  if (shared) ["use", "material", "pattern", "color"].forEach(function (k) { state[k] = shared[k]; });
 
-  buildUse(); buildMaterials(); buildPatterns(); buildColors();
+  buildUse(); buildMaterials(); syncLook();
 
   if (shared) {
-    var comma = function (v) { return String(v).replace(".", ","); };
-    form.querySelector('input[name="shape"][value="' + shared.shape + '"]').checked = true;
-    form.elements.a.value = comma(shared.a); form.elements.b.value = comma(shared.b);
-    form.elements.ca.value = comma(shared.ca); form.elements.cb.value = comma(shared.cb);
-    form.querySelector('input[name="prep"][value="' + (shared.prep ? "yes" : "no") + '"]').checked = true;
+    var pick = function (n, v) { form.querySelector('input[name="' + n + '"][value="' + v + '"]').checked = true; };
+    setMode(shared.mode);
+    pick("shape", shared.shape);
+    pick("materials", shared.materials ? "yes" : "no");
+    pick("prep", shared.prep === "nezinau" ? "nezinau" : shared.prep ? "yes" : "no");
+    (shared.mode === "m2" ? ["area"] : ["a", "b"].concat(shared.shape === "l" ? ["ca", "cb"] : [])).forEach(function (k) {
+      form.elements[k].value = String(shared[k]).replace(".", ",");
+    });
     form.elements.curbs.checked = shared.curbs;
-    form.elements.waste.value = shared.waste;
-    shown.shape = shared.shape; shown.a = shared.a; shown.b = shared.b; shown.ca = shared.ca; shown.cb = shared.cb;
-    var note = document.getElementById("planShared");
-    if (note) note.hidden = false;
+    touched.pattern = shared.pattern !== "perrisimas";
+    touched.color = shared.color !== "pilka";
+    $("planShared").hidden = false;
   }
-
-  initSvg();
-  setWasteSuggest();
-  drawGeometry(shownWithShape());
   render();
 })();

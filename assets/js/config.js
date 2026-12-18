@@ -2,8 +2,11 @@
  * GRINDAS — centrinė konfigūracija.
  * Visos kainos yra DEMONSTRACINĖS ir orientacinės (EUR su PVM).
  * Pritaikant tikram verslui, pakeiskite reikšmes čia — HTML ir JS kodo keisti nereikia.
+ * demo: true rodo pavyzdinių duomenų žymas. Įrašę ir patvirtinę tikrus duomenis, nustatykite false.
  */
 window.GRINDAS_CONFIG = {
+  demo: true,
+
   business: {
     name: "GRINDAS",
     legalNote: "Demonstracinė įmonė. Rekvizitai neegzistuoja.",
@@ -29,18 +32,70 @@ window.GRINDAS_CONFIG = {
   },
 
 
-  /* Socialiniai tinklai: įrašykite pilną nuorodą. Kol tuščia, ikona rodoma, bet niekur neveda. */
+  /*
+   * Užklausa.
+   * endpoint tuščias: mygtukas paruošia el. laišką, svetainė pati nieko neišsiunčia.
+   * endpoint įrašytas (pvz., Formspree ar savo serverio adresas): forma siunčiama POST (multipart/form-data),
+   * sėkmė rodoma tik gavus 2xx atsakymą, atsiranda nuotraukų laukas. Prieš įjungiant atnaujinkite privatumo politiką.
+   */
+  request: {
+    endpoint: "",
+    maxPhotos: 5,
+    maxPhotoMb: 8
+  },
+
+  /* Paslaugos užklausos sąraše. Raktus naudoja mygtukai index.html (data-request, data-calc). */
+  services: {
+    klojimas: "Trinkelių klojimas",
+    kiemai: "Kiemo ar įvažiavimo įrengimas",
+    takai: "Takas ar terasa",
+    pagrindas: "Pagrindo paruošimas",
+    borteliai: "Bortelių montavimas",
+    vanduo: "Lietaus vandens nuvedimas",
+    remontas: "Trinkelių remontas ar perklojimas",
+    kita: "Kita arba dar nežinau"
+  },
+
+  /*
+   * Dangų pavyzdžiai: nuotraukų bankų vaizdai, NE įmonės darbai, todėl be vietų ir plotų.
+   * Įrašius tikrus objektus į „projects“, skiltis vadinasi „Atlikti darbai“ ir rodo juos vietoj pavyzdžių.
+   */
+  gallery: [
+    { img: "ivaziavimas-tujos", w: 1400, h: 1118, pos: "18% 50%", title: "Įvažiavimas prie garažo", note: "Pilkos betoninės trinkelės, kraštas prie gyvatvorės išklotas skirtingu raštu.", service: "kiemai",
+      alt: "Pilkų trinkelių įvažiavimas į garažą palei aukštą tujų gyvatvorę" },
+    { img: "terasa-laipteliai", w: 1600, h: 1000, title: "Pakelta terasa su laipteliais", note: "Plokštės viršuje, lenkti betoniniai laipteliai, atraminis bortas.", service: "takai",
+      alt: "Pakelta plokščių terasa su lenktais betoniniais laipteliais rudenėjančiame sode" },
+    { img: "kiemas-aikstele", w: 1600, h: 1067, title: "Aikštelė su akmens bortu", note: "Dviejų spalvų trinkelės, apvali poilsio vieta.", service: "kiemai",
+      alt: "Dviejų spalvų trinkelių aikštelė su akmeniniu bortu ir augalais" },
+    { img: "egle-detale", w: 1600, h: 1067, title: "Siūlės: eglutės raštas", note: "Trinkelės susikabina, todėl danga geriau laiko sukančius ratus.", service: "klojimas",
+      alt: "Eglute išklotos trinkelės ir siūlės tarp jų iš arti" },
+    { img: "borto-detale", w: 1200, h: 800, title: "Kraštas: bortas prie trinkelių", note: "Bortas neleidžia kraštinėms trinkelėms išsiskirstyti.", service: "borteliai",
+      alt: "Betoninis bortas tarp trinkelių dangos ir skaldos" },
+    { img: "klojimas-eiga", w: 1600, h: 1067, title: "Darbas: klojimas ant pastelės", note: "Trinkelės klojamos ant išlyginto smėlio ar atsijų sluoksnio.", service: "klojimas",
+      alt: "Dalis dangos jau paklota, šalia ant smėlio sukrautos trinkelės" }
+  ],
+
+  /*
+   * Tikri atlikti darbai. Tušti laukai svetainėje nerodomi.
+   * { img: "failo-vardas", w: 1600, h: 1067, alt: "", title: "", place: "", area: 70, materials: "", problem: "", solution: "", service: "kiemai" }
+   */
+  projects: [],
+
+  /* Socialiniai tinklai: įrašykite pilną nuorodą. Kol tuščia, ikona nerodoma. */
   social: {
     facebook: "",
     instagram: ""
   },
 
-  /* Atsiliepimai. DEMO: pavyzdiniai, tikroje svetainėje pakeiskite tikrais Google atsiliepimais. */
+  /*
+   * Atsiliepimai.
+   * show: false paslepia visą skiltį. demo: true rodo žymą „Pavyzdiniai“ ir nerodo žvaigždučių.
+   * Įrašę tikrus: demo: false, googleUrl – nuoroda į įmonės Google atsiliepimus.
+   */
   reviews: {
+    show: true,
     demo: true,
-    rating: "4,9",
-    count: 27,
-    googleUrl: "",      // nuoroda į įmonės Google atsiliepimus
+    googleUrl: "",
     items: [
       { name: "Rasa", place: "Kauno r.", work: "Įvažiavimas, apie 70 m²", stars: 5,
         text: "Iš anksto gavome sąmatą raštu, darbai užtruko savaitę, kaip ir sakė. Prie garažo įrengė lataką, nes ten nuolat stovėdavo vanduo. Po žiemos niekas neįdubo." },
@@ -55,43 +110,32 @@ window.GRINDAS_CONFIG = {
   trust: {
     demo: true,
     stats: [
-      { value: "5 m.", label: "garantija atliktiems darbams" },
+      { value: "5 metai", label: "garantija darbams" },
       { value: "10+", label: "metų patirtis" },
-      { value: "350+", label: "įrengtų kiemų, takų ir įvažiavimų" },
-      { value: "1–2 d.", label: "iki apžiūros vietoje" }
+      { value: "350+", label: "įrengtų objektų" },
+      { value: "1–2 d.", label: "iki apžiūros" }
     ]
   },
 
   currency: "EUR",
 
-  /* Planuoklio ribos */
+  /* Skaičiuoklės ribos. Mažesni ir didesni plotai nukreipiami į individualią užklausą. */
   limits: {
     minSide: 1,        // m
     maxSide: 60,       // m
     minArea: 4,        // m²
     maxArea: 2000,     // m²
     minWaste: 3,       // %
-    maxWaste: 15       // %
+    maxWaste: 15,      // %
+    pathWidth: 1.2     // m, tako plotis, kai žinomas tik plotas (bortelių ilgiui įvertinti)
   },
 
   /* Paskirtis: klojimo darbai ir pagrindo paruošimas (EUR/m², nuo–iki) */
   uses: {
-    takas: {
-      label: "Pėsčiųjų takas",
-      labor: [14, 20],
-      groundPrep: [12, 18],
-      materialFactor: 1.0
-    },
     kiemas: {
       label: "Kiemas",
       labor: [15, 22],
       groundPrep: [16, 24],
-      materialFactor: 1.0
-    },
-    terasa: {
-      label: "Terasa",
-      labor: [16, 24],
-      groundPrep: [14, 20],
       materialFactor: 1.0
     },
     ivaziavimas: {
@@ -100,6 +144,18 @@ window.GRINDAS_CONFIG = {
       groundPrep: [22, 32],
       materialFactor: 1.12, // storesnės trinkelės automobilių apkrovai
       note: "Įvažiavimui skaičiuojamos storesnės trinkelės ir tvirtesnis pagrindas."
+    },
+    takas: {
+      label: "Takas",
+      labor: [14, 20],
+      groundPrep: [12, 18],
+      materialFactor: 1.0
+    },
+    terasa: {
+      label: "Terasa",
+      labor: [16, 24],
+      groundPrep: [14, 20],
+      materialFactor: 1.0
     }
   },
 
@@ -159,9 +215,7 @@ window.GRINDAS_CONFIG = {
   },
 
   /* Borteliai: EUR už metrą, su betono padu */
-  curbs: { label: "Borteliai", price: [14, 22] },
-
-  /* Pažadas klientui: rodomas hero bloke. DEMO: pakeiskite tikru. */
+  curbs: { label: "Borteliai", price: [14, 22], laborPrice: [8, 13] }, // laborPrice: kai bortelius perka klientas
 
   /* Dangos sluoksniai, cm (nuo–iki). ORIENTACINIAI: tikslų storį nustatome apžiūrėję gruntą. */
   layers: {

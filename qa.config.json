@@ -1,0 +1,66 @@
+{
+  "mode": "demo",
+  "basePath": "/grindas/",
+  "pages": [
+    "",
+    "privatumas.html"
+  ],
+  "requiredFeatures": [
+    "@navigation",
+    "@a11y",
+    "@calculator",
+    "@request",
+    "@services",
+    "@gallery",
+    "@action-bar",
+    "@reduced-motion"
+  ],
+  "integrationFeatures": [],
+  "integration": {
+    "endpointHost": "formspree.io",
+    "testEmailPattern": "\\+qa@|^qa@",
+    "clientEmails": []
+  },
+  "preview": {
+    "build": null,
+    "serve": "node scripts/serve.mjs . 4173",
+    "url": "http://127.0.0.1:4173"
+  },
+  "lighthouseMin": {
+    "performance": 90,
+    "accessibility": 95,
+    "best-practices": 90,
+    "seo": 100
+  },
+  "sourceDirs": [
+    "."
+  ],
+  "primaryCta": {
+    "selector": "[data-testid=primary-cta]",
+    "pages": [
+      ""
+    ],
+    "dismiss": null
+  },
+  "fonts": {
+    "system": []
+  },
+  "a11y": {
+    "tags": [
+      "wcag2a",
+      "wcag2aa",
+      "wcag21a",
+      "wcag21aa",
+      "wcag22aa"
+    ],
+    "disableRules": [],
+    "exclude": []
+  },
+  "seo": {
+    "lang": "lt",
+    "langOverrides": {},
+    "indexing": null,
+    "localBusiness": null,
+    "siteUrl": null
+  }
+}

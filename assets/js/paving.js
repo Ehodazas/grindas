@@ -146,7 +146,7 @@
   }
 
   function fmtM(v) {
-    return (Math.round(v * 100) / 100).toLocaleString("lt-LT", { maximumFractionDigits: 2 }) + " m";
+    return String(Math.round(v * 100) / 100).replace(".", ",") + " m";
   }
 
   window.Paving = {

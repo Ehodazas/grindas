@@ -1,5 +1,5 @@
 /*
- * Planuoklio skaičiavimų testai. Paleidimas (reikia Node 18+):
+ * Skaičiuoklės testai. Paleidimas (reikia Node 18+):
  *   node --test tests/
  */
 "use strict";
@@ -68,12 +68,12 @@ test("validacija: L formos išpjova turi būti bent 0,5 m mažesnė", () => {
 });
 
 test("validacija: per mažas ir per didelis plotas", () => {
-  assert.match(C.validate({ ...base, a: 1.5, b: 2 }).form, /per mažas/);
+  assert.match(C.validate({ ...base, a: 1.5, b: 2 }).form, /Mažesnius nei 4/);
   assert.equal(C.validate({ ...base, a: 2, b: 2 }).form, "");          // lygiai 4 m²
   assert.match(C.validate({ ...base, a: 60, b: 40 }).form, /individualiai/);
   assert.equal(C.validate({ ...base, a: 50, b: 40 }).form, "");        // lygiai 2000 m²
   assert.equal(C.validate({ ...base, shape: "l", a: 3, b: 3, ca: 2, cb: 2.5 }).form, "");          // 9 − 5 = 4 m², riba leidžiama
-  assert.match(C.validate({ ...base, shape: "l", a: 3, b: 3, ca: 2.5, cb: 2.2 }).form, /per mažas/); // 9 − 5,5 = 3,5 m²
+  assert.match(C.validate({ ...base, shape: "l", a: 3, b: 3, ca: 2.5, cb: 2.2 }).form, /Mažesnius nei 4/); // 9 − 5,5 = 3,5 m²
 });
 
 test("medžiagų kiekis su atsarga ir vienetai", () => {
@@ -175,31 +175,76 @@ test("sluoksniai: sunkesnė apkrova ir prastesnis gruntas niekada nesumažina gy
   }
 });
 
-test("plano nuoroda: užkoduotas planas atkuriamas toks pat", () => {
+test("nuoroda: užkoduoti pasirinkimai atkuriami tokie pat", () => {
   const plans = [
-    { ...base, shape: "rect", a: 10, b: 8 },
-    { ...base, shape: "l", a: 12.5, b: 7, ca: 5, cb: 3, use: "ivaziavimas", material: "klinkeris", pattern: "pintine", color: "ruda", prep: false, curbs: false, waste: 12 }
+    { ...base, mode: "dims", a: 10, b: 8, prep: "nezinau", materials: true, waste: undefined },
+    { ...base, mode: "dims", shape: "l", a: 12.5, b: 7, ca: 5, cb: 3, use: "ivaziavimas", material: "klinkeris", pattern: "pintine", color: "ruda", prep: false, curbs: false, materials: false, waste: undefined },
+    { ...base, mode: "m2", area: 62.5, material: "nezinau", prep: true, materials: true, waste: undefined }
   ];
   for (const p of plans) {
-    const qs = C.encodePlan(p);
-    const o = Object.fromEntries(new URLSearchParams(qs));
-    const d = C.decodePlan(o);
-    for (const k of ["shape", "a", "b", "use", "material", "pattern", "color", "prep", "curbs", "waste"]) assert.equal(d[k], p[k], k);
-    if (p.shape === "l") { assert.equal(d.ca, p.ca); assert.equal(d.cb, p.cb); }
-    // ta pati kaina kaip ekrane
-    assert.deepEqual([C.estimate(d).low, C.estimate(d).high], [C.estimate(p).low, C.estimate(p).high]);
+    const d = C.decodePlan(Object.fromEntries(new URLSearchParams(C.encodePlan(p))));
+    for (const k of ["mode", "use", "material", "prep", "curbs", "materials"]) assert.equal(d[k], p[k], k);
+    if (p.mode === "m2") assert.equal(d.area, p.area); else for (const k of ["shape", "a", "b"]) assert.equal(d[k], p[k], k);
+    assert.deepEqual([C.quote(d).low, C.quote(d).high], [C.quote(p).low, C.quote(p).high]);
   }
 });
 
-test("plano nuoroda: netinkamos ar sugadintos nuorodos atmetamos", () => {
-  const ok = Object.fromEntries(new URLSearchParams(C.encodePlan({ ...base, a: 10, b: 8 })));
+test("nuoroda: senos planuoklio nuorodos veikia, sugadintos atmetamos", () => {
+  const ok = { planas: "1", f: "r", a: "10", b: "8", u: "kiemas", m: "betonines", r: "eglute", c: "grafitas", p: "1", k: "1", w: "10" };
+  assert.equal(C.quote(C.decodePlan(ok)).status, "ok");
   assert.equal(C.decodePlan({}), null);
-  assert.equal(C.decodePlan({ ...ok, planas: "0" }), null);
-  assert.equal(C.decodePlan({ ...ok, m: "auksas" }), null);
-  assert.equal(C.decodePlan({ ...ok, u: "kosmodromas" }), null);
-  assert.equal(C.decodePlan({ ...ok, a: "abc" }), null);
-  assert.equal(C.decodePlan({ ...ok, a: "999" }), null);
-  // netinkamas raštas ar spalva pakeičiami pirmu galimu, o ne sugadina plano
+  for (const bad of [{ planas: "0" }, { m: "auksas" }, { u: "kosmodromas" }, { a: "abc" }, { a: "999" }, { pl: "-5" }, { pl: "99999" }]) assert.equal(C.decodePlan({ ...ok, ...bad }), null, JSON.stringify(bad));
   assert.equal(C.decodePlan({ ...ok, m: "ploksciu", r: "eglute", c: "raudona" }).pattern, "tiesi");
-  assert.equal(C.decodePlan({ ...ok, w: "99" }).waste, 15);
+});
+
+const q = { ...base, mode: "m2", area: 60, prep: "nezinau", materials: true, waste: undefined, curbs: false };
+
+test("skaičiuoklė: būsenos tuščia, klaidinga, individuali, tinkama", () => {
+  assert.equal(C.quote({ ...q, area: NaN, areaEmpty: true }).status, "empty");
+  for (const a of [NaN, 0, -4]) assert.equal(C.quote({ ...q, area: a }).status, "invalid");
+  for (const a of [3, 2001]) { const r = C.quote({ ...q, area: a }); assert.equal(r.status, "individual"); assert.equal(r.low, undefined); }
+  assert.equal(C.quote({ ...q, use: "ivaziavimas", material: "ploksciu", pattern: "tiesi", color: "sviesi" }).status, "individual");
+  assert.equal(C.quote(q).status, "ok");
+});
+
+test("skaičiuoklė: kaina už m² ir tas pats rezultatas įvedus matmenis", () => {
+  const r = C.quote(q);
+  assert.deepEqual(r.perM2, [Math.round(r.low / 60), Math.round(r.high / 60)]);
+  const d = C.quote({ ...q, mode: "dims", shape: "rect", a: 10, b: 6 });
+  assert.deepEqual([d.low, d.high], [r.low, r.high]);
+});
+
+test("skaičiuoklė: be medžiagų nėra dangos eilutės, borteliams imamas darbo įkainis", () => {
+  const w = C.quote({ ...q, curbs: true }), n = C.quote({ ...q, curbs: true, materials: false });
+  assert.ok(!n.items.some(i => i.key === "material"));
+  const m = w.items.find(i => i.key === "material"), c = (x) => x.items.find(i => i.key === "curbs");
+  assert.equal(w.low - n.low, m.low + c(w).low - c(n).low);
+  assert.ok(n.high < w.high);
+});
+
+test("skaičiuoklė: danga „nezinau“ apima kiekvieną tinkamą dangą, pagrindas „nezinau“ = reikia ruošti", () => {
+  for (const use of Object.keys(cfg.uses)) {
+    const u = C.quote({ ...q, use, material: "nezinau", curbs: true });
+    assert.equal(u.low, u.items.reduce((t, i) => t + i.low, 0));
+    for (const [m, mat] of Object.entries(cfg.materials)) {
+      if ((mat.notFor || []).includes(use)) continue;
+      for (const pattern of mat.patterns) {
+        const r = C.quote({ ...q, use, material: m, pattern, color: Object.keys(mat.colors)[0], curbs: true });
+        assert.ok(u.low <= r.low && u.high >= r.high, use + " " + m + " " + pattern);
+      }
+    }
+  }
+  assert.equal(C.quote(q).low, C.quote({ ...q, prep: true }).low);
+  assert.ok(C.quote({ ...q, prep: false }).high < C.quote(q).high);
+});
+
+test("perimetras iš ploto: takas pagal tipinį plotį, kita pagal 3 : 2", () => {
+  close(C.measure({ ...q, area: 24, use: "takas" }).perimeter, 2 * (20 + 1.2));
+  close(C.measure({ ...q, area: 54 }).perimeter, 30);
+});
+
+test("skaičių formatas sutampa su lt-LT", () => {
+  for (const [v, d] of [[0, 0], [999, 0], [3140, 0], [1234567, 0], [62.5, 1], [1234.56, 2], [84, 2]]) {
+    assert.equal(C.fmtNum(v, d), v.toLocaleString("lt-LT", { minimumFractionDigits: d, maximumFractionDigits: d }), String(v));
+  }
 });

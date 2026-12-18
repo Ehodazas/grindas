@@ -1,0 +1,23 @@
+{
+  "name": "grindas",
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "node scripts/serve.mjs . 5173",
+    "test:e2e": "playwright test",
+    "gate": "node scripts/gate.mjs",
+    "gate:final": "node scripts/gate.mjs --final",
+    "qa:shot": "node scripts/shot.mjs",
+    "qa:lh": "node scripts/lh.mjs",
+    "test:unit": "node --test tests/"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.0",
+    "@playwright/test": "1.65.1",
+    "chrome-launcher": "1.2.3",
+    "lighthouse": "13.6.0",
+    "sharp": "0.35.5"
+  }
+}
