@@ -85,23 +85,21 @@ Mygtukai: geltona ruletė = pagrindinis veiksmas, kontūrinis = antrinis, pabrau
 - 2026-12-18 – „Nemokama apžiūra“ pakeista į „Apžiūra“ – sąlyga nepatvirtinta.
 
 ## Galutiniai gyvos svetainės rezultatai (2026-12-18)
-Adresas: https://ehodazas.github.io/grindas/ · versija 2e35b4e
+Adresas: https://ehodazas.github.io/grindas/ · versija f0cc0ed, ankstesnė 2e35b4e
 
-| Rodiklis | Prieš pakeitimus | Gyva svetainė | Tikslas |
+| Rodiklis | Ankstesnė versija | Gyva svetainė | Tikslas |
 |---|---|---|---|
-| Lighthouse Performance, mobilus (85 / 92 / 92) | mediana 75 | **mediana 92** | ≥ 90 |
-| LCP / CLS / TBT, mobilus, mediana | 3,6 s / 0 / 560 ms | 1,7 s / 0 / 80 ms | ≤ 2,5 s / ≤ 0,1 / – |
+| Lighthouse Performance, mobilus (100 / 99 / 100) | mediana 92 | **mediana 100** | ≥ 90 |
+| LCP / CLS / TBT, mobilus, mediana | 1,7 s / 0 / 80 ms | 1,5 s / 0 / 80 ms | ≤ 2,5 s / ≤ 0,1 / – |
 | Accessibility / Best Practices / SEO | 100 / 100 / 100 | 100 / 100 / 100 | ≥ 95 / – / 100 |
-| Lighthouse Performance, kompiuteris (87 / 84 / 95) | 99 | mediana 87 | – |
-| Sąveikos prie 4× sulėtinto procesoriaus (laboratorija) | nematuota | skaičiuoklė ≤ 184 ms, nuotraukos didinimas: mediana 184, blogiausia 232 ms | ≤ 200 ms |
-| Iki kainos, 390 px | 7,1 ekrano | 4,7 ekrano | ≤ 5 |
-| Puslapio ilgis, 390 px | 12,4 ekrano | 11,6 ekrano | ≤ 10, nepasiekta: pridėti DUK ir užklausa |
+| Puslapio ilgis, 390 px | 11,6 ekrano | 9,8 ekrano | ≤ 10 |
+| Iki kainos, 390 px | 4,7 ekrano | 4,1 ekrano | ≤ 5 |
+| Hero mygtukų apačia, 320 × 568 | 580 px (už ekrano) | 534 px | ≤ 568 |
 
-- Testai: prieš paskelbimą 168 praėjo, 0 klaidų (Chromium ir WebKit, telefonas ir kompiuteris) ir 25 skaičiavimų testai; gyvoje svetainėje skaičiuoklė, 7 paslaugų CTA, užklausos kontekstas, galerija, apatinė juosta, navigacija, axe ir sumažintas judesys praėjo visuose keturiuose profiliuose. Pirmame gyvame bandyme 4 testai nepavyko: 3 viršijo 30 s limitą dėl lėto atsakymo iš tinklo, ketvirto (privatumo puslapio axe) priežastis nenustatyta, pakartojus praėjo du kartus be kodo pakeitimų.
-- Realių lankytojų duomenų (INP, LCP lauke) nėra: svetainė neturi analitikos.
-- Nuotraukos didinimas: apie trečdalį laiko naršyklė perskaičiuoja viso puslapio stilius, kad fonas už <dialog> taptų neaktyvus. Animacijos ir fono išjungimas reikšmingo skirtumo nedavė, todėl nekeista.
-- Kompiuterio Lighthouse labai priklauso nuo ryšio (69–100 tam pačiam puslapiui), todėl hero nuotrauka sumažinta nuo 333 iki 255 KB.
-- Nepatikrinta: tikras telefonas ir tikra „Safari“; WebKit yra jos variklis, bet ne pati naršyklė.
+- Lokaliai tomis pačiomis sąlygomis LCP mediana 2,5 → 2,4 s, todėl dalis gyvo pagerėjimo gali būti tinklo svyravimas.
+- Testai: prieš paskelbimą Chromium 109 ir WebKit 107 praėjo, 0 klaidų, 25 skaičiavimų testai; gyvoje svetainėje Chromium 109 ir WebKit 38 (užklausa, ekranų dydžiai, pagrindinės patikros). Praleisti testai skirti tik kitam įrenginiui.
+- Lighthouse kompiuteriui po šio pakeitimo iš naujo nematuotas (anksčiau mediana 87).
+- Netikrinta: tikras telefonas, tikra „Safari“, tikras užklausos išsiuntimas. Realių lankytojų duomenų nėra: svetainė neturi analitikos.
 
 ## Prieš tikrą paleidimą
 Kontaktai, rekvizitai, įkainiai, rodikliai, atsiliepimai, darbų nuotraukos, darbų vadovas, `request.endpoint`, privatumo politika, `demo: false`.
