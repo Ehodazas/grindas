@@ -159,7 +159,7 @@ test.describe('užklausa @request', () => {
   });
 
   // Regresija: 100 m² įvažiavimas → 0 m²; užklausoje likdavo 5 810 – 8 800 €, kai naršyklė stabdo kadrus
-  for (const frozen of [false, true]) for (const part of ['netinkamas plotas', 'pakeisti pasirinkimai']) {
+  for (const frozen of [false, true]) for (const part of ['nulis ir tuščias plotas', 'netinkamas plotas', 'pakeisti pasirinkimai']) {
     test(`nebegaliojanti sąmata nelieka niekur: ${part}${frozen ? ' (kadrai sustabdyti)' : ''}`, async ({ page }) => {
       await open(page);
       const set = async v => { await page.fill('#plannerForm [name=area]', v); };
@@ -171,7 +171,7 @@ test.describe('užklausa @request', () => {
       if (frozen) await page.evaluate(() => { window.requestAnimationFrame = () => 0; });
       let old = (await state()).price; expect(old).toContain('€');
       const kept = async () => { for (const [k, v] of [['name', 'Jonas'], ['contact', '+370 612 34567'], ['place', 'Garliava'], ['comment', 'Mano komentaras']]) expect(await page.inputValue(`#requestForm [name=${k}]`)).toBe(v); };
-      if (part === 'netinkamas plotas') for (const bad of ['0', '', 'abc', '-5', '9999']) {
+      if (part !== 'pakeisti pasirinkimai') for (const bad of part === 'netinkamas plotas' ? ['abc', '-5', '9999'] : ['0', '']) {
         await set(bad); let s = await state();
         expect(s.price, bad).not.toContain('€'); expect(s.bar, bad).toBe(''); expect(s.ctx + s.letter, bad).not.toContain('€');
         if (bad !== '9999') { expect(s.shown, bad).toBe(false); expect(s.ctx).toBe(''); }
@@ -225,8 +225,8 @@ test.describe('užklausa @request', () => {
 });
 
 test.describe('paslaugos @services', () => {
-  const S = [['1', 'Apskaičiuoti kainą', 'kiemas'], ['2', 'Apskaičiuoti kiemo kainą', 'kiemas'], ['3', 'Apskaičiuoti kainą', 'takas'],
-    ['4', 'Gauti pasiūlymą', null, 'pagrindas'], ['5', 'Gauti pasiūlymą', null, 'borteliai'], ['6', 'Užsisakyti apžiūrą', null, 'vanduo'], ['7', 'Gauti remonto sąmatą', null, 'remontas']];
+  const S = [['1', 'Apskaičiuoti kainą', 'kiemas'], ['2', 'Apskaičiuoti kainą', 'kiemas'], ['3', 'Apskaičiuoti kainą', 'takas'],
+    ['4', 'Gauti sąmatą', null, 'pagrindas'], ['5', 'Gauti sąmatą', null, 'borteliai'], ['6', 'Gauti sąmatą', null, 'vanduo'], ['7', 'Gauti sąmatą', null, 'remontas']];
   for (const [n, label, use, service] of S) {
     test(`paslauga ${n}: „${label}“ perkelia pasirinkimą`, async ({ page }) => {
       await open(page); await page.fill('#plannerForm [name=area]', '60');
@@ -243,14 +243,17 @@ test.describe('paslaugos @services', () => {
       }
     });
   }
-  test('dangos sluoksniai atveriami iš pagrindo paruošimo', async ({ page }) => {
-    await open(page); await page.click('#accb-4'); await page.click('#layersToggle');
+  test('dangos sluoksniai: nuoroda iš pagrindo paruošimo, sena nuoroda, pasirinkimas keičia gylį', async ({ page }) => {
+    await open(page); await page.click('#accb-4'); await page.locator('#acc-4').getByRole('link', { name: 'Dangos sluoksniai' }).click();
+    await expect(page).toHaveURL(/pagrindas-ir-vandens-nuvedimas\.html#sluoksniai$/);
     await expect(page.locator('#xsecSvg .xs-layer').first()).toBeVisible();
+    if (await page.locator('#xsLegend').isVisible()) { // telefone sluoksniai renkami iš sąrašo
+      await page.locator('#xsLegend button', { hasText: 'Skaldos pagrindas' }).click(); await expect(page.locator('#xsecInfo h3')).toHaveText('Skaldos pagrindas');
+    }
     const d = await page.textContent('#xsDepth');
     await page.locator('#soilSeg label:has([value=molis])').click();
     await expect(page.locator('#xsDepth')).not.toHaveText(d);
-    await page.click('#layersClose'); await expect(page.locator('#layersBody')).toBeHidden();
-    await expect(page.locator('#layersToggle')).toBeFocused();
+    await open(page, '#pagrindas'); await expect(page).toHaveURL(/#sluoksniai$/);
   });
 });
 
@@ -263,7 +266,7 @@ test.describe('galerija @gallery', () => {
     const box = page.locator('#lightbox'); await expect(box).toBeVisible();
     const t = await page.textContent('#lbTitle'); await page.keyboard.press('ArrowRight'); await expect(page.locator('#lbTitle')).not.toHaveText(t);
     await page.keyboard.press('Escape'); await expect(box).toBeHidden(); await expect(first).toBeFocused();
-    await page.locator('#projects').getByRole('link', { name: 'Noriu panašios terasos' }).click();
+    await page.locator('#projects').getByRole('link', { name: 'Norėčiau panašios terasos' }).click();
     await expect(page.locator('#reqSampleText')).toContainText('Pakelta terasa'); await expect(page.locator('#rq-service')).toHaveValue('takai');
     await page.click('#reqSampleClear'); await expect(page.locator('#reqSample')).toBeHidden();
   });
@@ -271,9 +274,9 @@ test.describe('galerija @gallery', () => {
   test('nepatvirtinti duomenys paslėpti, įjungiami config.js, tikri darbai pakeičia pavyzdžius', async ({ page }) => {
     await open(page);
     await expect(page.locator('.demo-tag')).toBeVisible();
-    for (const id of ['#atsiliepimai', '#trustStats', '#trustDemo', '#aboutPerson']) await expect(page.locator(id), id).toBeHidden();
-    await expect(page.locator('body'), 'nepatvirtinti teiginiai').not.toContainText(/350\+|10\+|metų patirtis/);
-    expect(await page.locator('main').innerText()).not.toMatch(/Petrauskas|garantij/i);
+    for (const id of ['#atsiliepimai', '#aboutPerson']) await expect(page.locator(id), id).toBeHidden();
+    await expect(page.locator('#trustDemo'), 'rodikliai pažymėti').toBeVisible(); await expect(page.locator('#trustDemo')).toContainText('ne patvirtinti');
+    expect(await page.locator('main').innerText()).not.toMatch(/Petrauskas/);
     await expect(page.getByTestId('quote').locator('.price-label .demo-label')).toHaveText('Demonstraciniai įkainiai');
     await page.route('**/config.js*', async r => { const x = await r.fetch(); await r.fulfill({ response: x, body: (await x.text()).replace(/show: false/g, 'show: true').replace('showManager: false', 'showManager: true').replace('warranty: ""', 'warranty: "Sąlygos sutartyje."').replace('projects: []', 'projects: [{ img: "egle-detale", w: 1600, h: 1067, alt: "a", title: "Kiemas", place: "Kaunas", area: 70, materials: "Betonas", service: "kiemai" }]') }); });
     await page.reload();
@@ -281,6 +284,59 @@ test.describe('galerija @gallery', () => {
     await expect(page.locator('.review')).toHaveCount(3); await expect(page.locator('.review-stars')).toHaveCount(0);
     await expect(page.locator('#duk')).toContainText('Kokia garantija darbams?'); await expect(page.locator('#works-title')).toHaveText('Atlikti darbai');
     await expect(page.locator('.project')).toHaveCount(1); await expect(page.locator('.case dt')).toHaveText(['Medžiagos']);
+  });
+
+  test('tikroje svetainėje nepatvirtintų rodiklių ir demo žymų nėra', async ({ page }) => {
+    await page.route('**/config.js*', async r => { const x = await r.fetch(); await r.fulfill({ response: x, body: (await x.text()).replace(/^  demo: true/m, '  demo: false').replace('show: false', 'show: true') }); });
+    await open(page);
+    for (const id of ['#trustDemo', '#atsiliepimai']) await expect(page.locator(id), id).toBeHidden();
+    await expect(page.locator('.stat-value')).toHaveCount(0); await expect(page.locator('.demo-tag, .demo-only')).toHaveCount(0);
+  });
+
+  test('lėtas ryšys: padidinta nuotrauka matoma iškart, ryškesnė pakeičia fone', async ({ page }) => {
+    await page.route(/-1200\.webp/, async r => { await new Promise(s => setTimeout(s, 2500)); await r.continue().catch(() => {}); });
+    // kortelėse paliekama tik 800 px versija, kad 1200 px nebūtų įkelta iš anksto ir tikrai būtų tikrinamas lėtas kelias
+    await page.route('**/gallery.js*', async r => { const x = await r.fetch(), t = await x.text(); expect(t).toContain('im.srcset ='); await r.fulfill({ response: x, body: t.replace('im.srcset =', 'im.dataset.off =') }); });
+    await page.setViewportSize({ width: 390, height: 844 }); await open(page, 'darbai.html');
+    const first = page.locator('.project-photo').first(); await first.scrollIntoViewIfNeeded();
+    const seen = () => page.evaluate(() => { const i = document.getElementById('lbImg'); return i.complete && i.naturalWidth > 0 ? i.currentSrc.split('/').pop() : ''; });
+    await page.waitForFunction(() => { const i = document.querySelector('.project-photo img'); return i.complete && i.naturalWidth > 0 && i.currentSrc.includes('-800'); });
+    const ms = await page.evaluate(async () => { const t = performance.now(); document.querySelector('.project-photo').click(); const i = document.getElementById('lbImg'); while (!(i.complete && i.naturalWidth)) await new Promise(r => setTimeout(r, 10)); return performance.now() - t; });
+    expect(ms).toBeLessThan(300); expect(await seen()).toContain('-800');
+    await expect.poll(seen, { timeout: 8000 }).toContain('-1200');
+  });
+
+  test('lėtas ryšys: pereinant prie neįkeltos lieka ankstesnė nuotrauka, klaida parašoma', async ({ page }) => {
+    let block = true; const held = [];
+    await page.route(/terasa-laipteliai-800\.webp/, r => { if (block) { held.push(r); return; } return r.abort(); });
+    await page.goto('./darbai.html', { waitUntil: 'domcontentloaded' }); // sulaikyta nuotrauka neleistų sulaukti „load“
+    await page.evaluate(() => { document.querySelectorAll('.project-photo img').forEach((i, n) => { if (n === 1) { i.removeAttribute('srcset'); i.src = i.src + '?x'; } }); });
+    await page.waitForFunction(() => { const i = document.querySelector('.project-photo img'); return i.complete && i.naturalWidth > 0; });
+    await page.locator('.project-photo').first().click();
+    await expect.poll(() => page.evaluate(() => document.getElementById('lbImg').naturalWidth)).toBeGreaterThan(0);
+    await page.keyboard.press('ArrowRight');
+    await expect(page.locator('#lightbox')).toHaveClass(/is-loading/);
+    expect(await page.evaluate(() => document.getElementById('lbImg').naturalWidth), 'ne juodas ekranas').toBeGreaterThan(0);
+    block = false; for (const r of held) await r.abort();
+    await expect(page.locator('#lbStatus')).toContainText('nepavyko'); await expect(page.locator('#lightbox')).not.toHaveClass(/is-loading/);
+    await page.keyboard.press('ArrowRight'); await expect(page.locator('#lbStatus')).toBeEmpty();
+    await page.keyboard.press('Escape'); await expect(page.locator('#lightbox')).toBeHidden(); await expect(page.locator('.project-photo').first()).toBeFocused();
+  });
+
+  test('filtras ir „prieš ir po“ atsiranda tik turint tikrų darbų', async ({ page }) => {
+    await open(page, 'darbai.html');
+    await expect(page.locator('#filters')).toBeHidden(); await expect(page.locator('.compare')).toHaveCount(0);
+    await expect(page.locator('.project')).toHaveCount(8); await expect(page.locator('#worksNote')).toContainText('ne mūsų objektai');
+    const P = i => `{ id: "d${i}", img: "egle-detale", w: 1400, h: 933, alt: "a", title: "Darbas ${i}", place: "Garliava", area: 70, problem: "Balos", solution: "Latakas", result: "Sausa", service: "${i % 2 ? 'kiemai' : 'takai'}", services: ["borteliai"]${i === 1 ? ', before: "klojimas-eiga"' : ''}${i === 2 ? ', photos: ["klojimas-eiga"]' : ''} }`;
+    await page.route('**/config.js*', async r => { const x = await r.fetch(); await r.fulfill({ response: x, body: (await x.text()).replace('projects: []', 'projects: [' + [1, 2, 3, 4, 5, 6].map(P).join(',') + ']') }); });
+    await page.reload();
+    await expect(page.locator('h1')).toHaveText('Atlikti darbai'); await expect(page.locator('#filters button')).toHaveCount(3);
+    await expect(page.locator('#d1 dt')).toHaveText(['Ko reikėjo', 'Ką padarėme', 'Rezultatas', 'Darbai']);
+    await page.locator('#d1 .compare input').focus(); await page.keyboard.press('ArrowRight');
+    expect(await page.locator('#d1 .compare').evaluate(e => e.style.getPropertyValue('--cut'))).toBe('51%');
+    await page.locator('#filters button', { hasText: 'Takas' }).click(); await expect(page.locator('.project:visible')).toHaveCount(3); await expect(page.locator('#filterStatus')).toHaveText('Rodoma darbų: 3');
+    await page.locator('#d2 .project-more button').click(); await expect(page.locator('#lightbox')).toBeVisible(); await page.keyboard.press('Escape');
+    await page.locator('#d2').getByRole('link').click(); await expect(page.locator('#reqSampleText')).toContainText('Darbas 2');
   });
 
   test('nėra niekur nevedančių nuorodų', async ({ page }) => {
@@ -408,4 +464,103 @@ test.describe('ekranų dydžiai @responsive', () => {
       expect(await page.evaluate(() => [...document.querySelectorAll('#plannerForm *, .quote *, #requestForm *')].filter(e => e.checkVisibility() && !e.closest('svg') && !e.matches('.sr-only') && e.getBoundingClientRect().right > innerWidth + 1).map(e => e.className || e.tagName))).toEqual([]);
     });
   }
+});
+
+test.describe('logotipas ir puslapiai @pages', () => {
+  const PAGES = ['paslaugos', 'trinkeliu-klojimas', 'kiemu-irengimas', 'takai-ir-terasos', 'pagrindas-ir-vandens-nuvedimas', 'trinkeliu-remontas', 'darbai', 'privatumas'];
+  const y = page => page.evaluate(() => Math.round(scrollY));
+
+  for (const spot of ['#duk', '#kontaktai', '#paslaugos']) test(`logotipas iš ${spot} grąžina į puslapio pradžią`, async ({ page }) => {
+    await open(page); await page.evaluate(s => document.querySelector(s).scrollIntoView({ behavior: 'instant' }), spot);
+    await expect.poll(() => y(page)).toBeGreaterThan(400);
+    await page.click('.site-header .brand'); await expect.poll(() => y(page)).toBe(0); await expect(page.locator('h1')).toBeInViewport();
+    // antrą kartą, kai URL jau turi #virsus
+    await page.evaluate(s => document.querySelector(s).scrollIntoView({ behavior: 'instant' }), spot);
+    await expect.poll(() => y(page)).toBeGreaterThan(400); await page.click('.site-header .brand'); await expect.poll(() => y(page)).toBe(0);
+  });
+
+  for (const p of PAGES) test(`logotipas iš ${p} veda į pagrindinio puslapio pradžią; Atgal ir Pirmyn veikia`, async ({ page }) => {
+    await open(page, p + '.html'); const at = page.url(); await page.evaluate(() => scrollTo({ top: 600, behavior: 'instant' }));
+    await page.click('.site-header .brand'); await expect(page).toHaveURL(/\/grindas\/$/); await expect(page.locator('.hero h1')).toBeInViewport(); expect(await y(page)).toBe(0);
+    await page.goBack(); await expect(page).toHaveURL(at); await expect(page.locator('h1')).toHaveCount(1); if (p === 'darbai') await expect(page.locator('.project')).toHaveCount(8);
+    await page.goForward(); await expect(page).toHaveURL(/\/grindas\/$/);
+  });
+
+  test('visos vidinės nuorodos ir inkarai veikia, antraštės ir aprašymai unikalūs', async ({ page }) => {
+    const seen = {}, titles = new Set(), desc = new Set(), want = [];
+    for (const p of ['', ...PAGES.map(x => x + '.html')]) {
+      await open(page, p);
+      const d = await page.evaluate(() => ({ url: location.pathname, t: document.title, d: document.querySelector('meta[name=description]').content, h1: document.querySelectorAll('h1').length, ids: [...document.querySelectorAll('[id]')].map(e => e.id), links: [...document.querySelectorAll('a[href]')].map(a => a.href).filter(h => h.startsWith(location.origin)) }));
+      seen[d.url] = d.ids; titles.add(d.t); desc.add(d.d); want.push(...d.links.map(h => [p, h])); expect(d.h1).toBe(1);
+    }
+    expect(titles.size).toBe(9); expect(desc.size).toBe(9);
+    const bad = want.filter(([, h]) => { const u = new URL(h), ids = seen[u.pathname]; return !ids || (u.hash && !ids.includes(decodeURIComponent(u.hash.slice(1)))); });
+    expect(bad).toEqual([]);
+  });
+
+  test('paslaugos puslapis perkelia darbų tipą į skaičiuoklę, remontas – į užklausą', async ({ page }) => {
+    await open(page, 'takai-ir-terasos.html'); await page.locator('.page-hero').getByTestId('page-cta').click();
+    await expect(page.locator('#planner-title')).toBeInViewport(); await expect(page.locator('[name=use][value=takas]')).toBeChecked(); await expect(page).toHaveURL(/grindas\/#skaiciuokle$/);
+    await open(page, 'trinkeliu-remontas.html'); await page.locator('.page-hero').getByTestId('page-cta').click();
+    await expect(page.locator('#rq-service')).toHaveValue('remontas'); await expect(page.locator('#request-title')).toBeInViewport();
+  });
+
+  test('pereinant tarp puslapių išlieka kontaktai ir pasirinkimai, kaina skaičiuojama iš naujo', async ({ page }) => {
+    await open(page); await page.fill('#plannerForm [name=area]', '60'); await pick(page, 'Klinkerio trinkelės'); await page.locator('#requestForm [name=name]').scrollIntoViewIfNeeded();
+    await fill(page, { comment: 'Vanduo prie garažo' });
+    const p1 = await price(page).textContent();
+    await open(page, 'darbai.html#takas-borteliai'); await expect(page.locator('#takas-borteliai')).toBeInViewport();
+    await page.locator('#takas-borteliai').getByRole('link', { name: 'Norėčiau panašaus tako' }).click();
+    await expect(page.locator('#reqSampleText')).toContainText('Lenktas takas'); await expect(page.locator('#rq-service')).toHaveValue('takai');
+    for (const [k, v] of [['name', 'Jonas'], ['contact', '+370 612 34567'], ['place', 'Garliava'], ['comment', 'Vanduo prie garažo']]) await expect(page.locator(`#requestForm [name=${k}]`)).toHaveValue(v);
+    await expect(price(page)).toHaveText(p1); await expect(page.locator('[name=useCalc]'), 'kiemo kaina prie tako nepridedama').not.toBeChecked();
+    // iš paslaugos puslapio pakeitus darbų tipą, kaina ir užklausa naujos
+    await open(page, 'takai-ir-terasos.html'); await page.locator('.page-hero').getByTestId('page-cta').click();
+    const p2 = await price(page).textContent(); expect(p2).not.toBe(p1); await expect(page.getByTestId('request-calc')).toContainText(p2); await expect(page.getByTestId('request-calc')).not.toContainText(p1);
+    await page.fill('#plannerForm [name=area]', '0'); await page.reload();
+    await expect(page.locator('#reqCalc')).toBeHidden(); expect(await page.evaluate(() => document.getElementById('reqCalcText').textContent)).toBe('');
+  });
+
+  test('dažnas plotas vienu paspaudimu', async ({ page }) => {
+    await open(page); const b = page.locator('.pf-quick button', { hasText: /^80$/ }); await b.click();
+    await expect(page.locator('#priceM2')).toContainText('plotas 80 m²'); await expect(b).toHaveAttribute('aria-pressed', 'true');
+    await page.fill('#plannerForm [name=area]', '81'); await expect(b).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  for (const p of PAGES) test(`${p}: telpa visuose pločiuose, valdikliai bent 44 px`, async ({ page }) => {
+    await open(page, p + '.html');
+    for (const w of [320, 360, 375, 390, 768, 1024, 1440]) {
+      await page.setViewportSize({ width: w, height: 800 });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 'plotis ' + w).toBeLessThanOrEqual(0);
+      if (w === 390 && p !== 'privatumas') expect(await page.evaluate(() => [...document.querySelectorAll('main a, main button, main summary, footer a')].filter(e => e.checkVisibility() && !e.matches('[aria-hidden]')).map(e => [e.textContent.trim().slice(0, 24), e.getBoundingClientRect()]).filter(([, r]) => r.width < 43.5 || r.height < 43.5).map(([t, r]) => t + ' ' + Math.round(r.width) + '×' + Math.round(r.height)))).toEqual([]);
+    }
+  });
+});
+
+test.describe('animacijos @motion', () => {
+  test('rodikliai suskaičiuojami iki tikrų reikšmių, skiltys ir žingsniai pasirodo, CTA veikia iškart', async ({ page }) => {
+    await open(page);
+    const hit = await page.evaluate(() => { const b = document.querySelector('.hero [data-testid=primary-cta]'), r = b.getBoundingClientRect(); return b.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); });
+    expect(hit, 'mygtukas spaudžiamas animacijos metu').toBe(true);
+    expect(await page.evaluate(() => getComputedStyle(document.querySelector('.hero-title')).opacity)).toBe('1');
+    await page.locator('#trustStats').scrollIntoViewIfNeeded();
+    await expect(page.locator('.stat-value')).toHaveText(['5 metai', '10+', '350+', '1–2 d.'], { timeout: 6000 });
+    await page.evaluate(async () => { for (let y = 0; y < document.body.scrollHeight; y += 300) { scrollTo({ top: y, behavior: 'instant' }); await new Promise(r => setTimeout(r, 60)); } });
+    await expect.poll(() => page.evaluate(() => [...document.querySelectorAll('[data-in], .steps li')].filter(e => e.checkVisibility() && getComputedStyle(e).opacity !== '1').length)).toBe(0);
+  });
+
+  test('slenkančią ruletę galima sustabdyti, sumažinus judesį ji stovi', async ({ page }) => {
+    await open(page); const play = () => page.evaluate(() => getComputedStyle(document.querySelector('.tape-words')).animationPlayState);
+    await page.locator('#tapeRun').scrollIntoViewIfNeeded(); await expect.poll(play).toBe('running');
+    const b = page.locator('.tape-stop'); await b.click(); await expect(b).toHaveAttribute('aria-pressed', 'true'); expect(await play()).toBe('paused');
+    await page.emulateMedia({ reducedMotion: 'reduce' }); await page.reload();
+    await expect(b).toHaveCount(0); expect(await page.evaluate(() => getComputedStyle(document.querySelector('.tape-words')).animationName)).toBe('none');
+    expect(await page.evaluate(() => [...document.querySelectorAll('[data-in]')].filter(e => getComputedStyle(e).opacity !== '1').length)).toBe(0);
+  });
+
+  test('greitai perjungiant paslaugas lieka atvira tik viena', async ({ page }) => {
+    await open(page); await page.evaluate(() => { for (const i of [2, 3, 5, 2, 6]) document.getElementById('accb-' + i).click(); });
+    await expect(page.locator('.acc-panel:visible')).toHaveCount(1); await expect(page.locator('#acc-6')).toBeVisible();
+    await expect.poll(() => page.evaluate(() => document.getAnimations().filter(a => a.effect?.target?.matches?.('.acc-panel')).length)).toBe(0);
+  });
 });

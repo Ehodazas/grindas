@@ -1,13 +1,13 @@
 # DESIGN.md – GRINDAS
 
-> Projekto sprendimų šaltinis. Svetainė demonstracinė: įmonė, kontaktai, kainos, skaičiai ir atsiliepimai pavyzdiniai.
+> Projekto sprendimų šaltinis. Svetainė demonstracinė: įmonė, kontaktai, kainos, skaičiai ir atsiliepimai pavyzdiniai. Tekstų balsas: dalykiškas, konkretus, „jūs“; sakinį turi galėti pasakyti pats meistras.
 
 ## Business
 - Pasiūla ir vieta: trinkelių klojimas, kiemų įrengimas ir remontas, Kauno ir Vilniaus regionai.
 - Tikslas: kokybiškos užklausos sąmatai. Pagrindinis CTA „Apskaičiuoti kainą“, antrinis „Skambinti“.
 - Lankytojas: namo savininkas, dažniausiai telefone; rūpi kaina, ar danga neįdubs, kas atvažiuos, ar sąmata sąžininga.
-- Būsena: demo (`config.js` → `demo: true`). Dizaino kryptis: įvairovė 6/10, judesys 3/10, tankis 5/10.
-- Taisyklė: nepatvirtinti duomenys (atsiliepimai, rodikliai, garantija, darbų vadovas) pagal nutylėjimą nerodomi; įjungiami `config.js`.
+- Būsena: demo (`config.js` → `demo: true`). Dizaino kryptis: įvairovė 6/10, judesys 5/10, tankis 5/10.
+- Taisyklė: atsiliepimai, garantijos sąlygos ir darbų vadovas nerodomi, kol nepatvirtinti. Rodikliai demo svetainėje rodomi su žyma „Demonstraciniai skaičiai“, o kai `demo: false` – tik patvirtinti.
 
 ## Business functionality
 | Funkcija | Elgsena | Duomenys | Testas |
@@ -15,10 +15,12 @@
 | Kainos skaičiuoklė | 4 klausimai; intervalas, €/m², PVM, kas įeina ir neįeina, prielaidos; „Nežinau“ dangai ir pagrindui; be ploto ar su klaida kainos nėra; < 4 ir > 2000 m² bei plokštės įvažiavimui – individualiai | `config.js`: uses, materials, patterns, curbs, mobilization, limits | @calculator + `tests/calc.test.js` |
 | Tikslinimas | L forma, pagrindas, borteliai, raštas, spalva, vaizdas (braižomas tik atvėrus) | tas pats | @calculator |
 | Užklausa | Paslauga, skaičiuoklės duomenys ir pavyzdys persikelia patys; pasikeitus ar dingus kainai užklausa, laiškas ir juosta atsinaujina tą pačią akimirką; pasirinkus kitą paslaugą kiemo kaina atjungiama; plotas neklausiamas du kartus; be `endpoint` paruošiamas laiškas ir aiškiai parašoma, kad jis neišsiųstas; su `endpoint` siunčiama POST, sėkmė tik gavus 2xx | `config.js`: request, services | @request |
-| Paslaugos | Vienas atviras punktas, 7 kontekstiniai mygtukai, dangos sluoksniai prie „Pagrindo paruošimo“ | `index.html`, layers | @services |
-| Pavyzdžiai / atlikti darbai | Didinimas, „Noriu panašaus kiemo“; įrašius `projects` skiltis tampa „Atlikti darbai“ | gallery, projects | @gallery |
+| Paslaugos | Vienas atviras punktas, 7 kontekstiniai mygtukai, nuorodos į paslaugų puslapius | `index.html` | @services |
+| Paslaugų puslapiai | `paslaugos.html` (pagal tai, ką žmogus mato kieme) ir 5 paslaugos: kam skirta, darbai, problemos, danga pagal apkrovą, pagrindas, kaina, pavyzdžiai, klausimai. Dangos sluoksniai – pagrindo puslapyje. Borteliai ir vandens nuvedimas sujungti su pagrindu, nes atskiri puslapiai kartotųsi | `turinys/paslaugos.mjs` → `npm run pages` | @pages |
+| Kontekstas tarp puslapių | `?darbai=takas`, `?paslauga=remontas&pavyzdys=…`; įvesti laukai laikomi skirtuko `sessionStorage`, kaina visada skaičiuojama iš naujo | – | @pages |
+| Pavyzdžiai / atlikti darbai | Pagrindiniame 3, `darbai.html` visi; didinimas iškart rodo jau įkeltą nuotrauką, 1200 px versija pakeičia ją fone; „Norėčiau panašaus kiemo“; įrašius `projects` tampa „Atlikti darbai“, nuo 6 darbų – filtras, su `before` – „prieš ir po“ | gallery, projects | @gallery |
 | Apatinė juosta telefone | Skaičiuoklėje kaina ir „Gauti sąmatą“, kitur skambutis; dingsta, kai veiksmas jau ekrane arba pildomas laukas | – | @action-bar |
-| Navigacija | Meniu, inkarai, Esc | – | @navigation |
+| Navigacija | Meniu, inkarai, Esc; logotipas iš bet kur grąžina į pagrindinio puslapio pradžią | – | @navigation |
 | Ekranai | 320–1440 px: abu hero mygtukai pirmame ekrane, nieko už krašto | – | @responsive |
 
 ## Research
@@ -47,9 +49,9 @@
 
 ## Concept
 - Viena mintis: statybininko ruletė. Geltona juosta su padalomis žymi tik tai, kas matuojama, skaičiuojama ar eina seka.
-- Signature: kiemo kainos skaičiuoklė su pasirenkamu dangos vaizdu.
+- Signature: statybininko ruletė, kuri juda: po hero išsitraukia ir slenka, skilties viršuje ištiesia padalas, matuoja darbų eigą ir rodiklius. Kartu su kainos skaičiuokle.
 - Hero: meistro rankos su trinkele; antraštė, vienas sakinys, du mygtukai, du faktai.
-- Seka: Hero → Apie mus → Paslaugos → Skaičiuoklė → Pavyzdžiai → Eiga → (Atsiliepimai, kai yra tikri) → DUK → Užklausa. Skaičiuoklė iškart po paslaugų, nes keturi ar penki mygtukai veda į ją.
+- Seka: Hero → Ruletė → Apie mus su rodikliais → Paslaugos → Skaičiuoklė → Pavyzdžiai → Eiga → (Atsiliepimai, kai yra tikri) → DUK → Užklausa. Skaičiuoklė iškart po paslaugų, nes keturi ar penki mygtukai veda į ją.
 
 ## Tokens
 | Token | Reikšmė | Pastaba |
@@ -65,14 +67,27 @@ Mygtukai: geltona ruletė = pagrindinis veiksmas, kontūrinis = antrinis, pabrau
 ## Motion plan (personality: ramus darbinis tikslumas; leading lens: Emil Kowalski)
 | Animacija | Tikslas | Paleidiklis | Įrankis | Sumažintas judesys |
 |---|---|---|---|---|
-| Hero nuotrauka susiklosto iš plokščių; nuotrauka matoma nuo pirmo kadro | pirmas įspūdis, vieną kartą | įkėlus | CSS | nuotrauka iškart |
+| Hero: nuotrauka susiklosto iš plokščių; antraštė pakyla 18 px niekada nebūdama permatoma (LCP); aprašymas ir mygtukai per 60–200 ms | pirmas įspūdis, vieną kartą | įkėlus | CSS | iškart |
+| Ruletė po hero: išsitraukia iš korpuso, 60 s ratas; korpusas – stabdymo mygtukas; už ekrano sustoja | paaiškinimas, charakteris | įkėlus | CSS transform | stovi, be mygtuko |
+| Skilties liniuotė 900 ms, turinys pakyla 18 px, 55 ms žingsnis | būsena: nauja skiltis | pasiekus, vieną kartą | CSS + IntersectionObserver | iškart |
+| Darbų eiga: ruletė 1,1 s, žingsniai kas 90 ms | seka | pasiekus | CSS | iškart |
+| Paslaugos išskleidimas 240 ms, užvėrimas 180 ms, nutraukiamas | erdvinis ryšys | paspaudus | WAAPI aukštis | iškart |
+| DUK ir „Tikslinti“ 240 ms | erdvinis ryšys | paspaudus | CSS `::details-content`, kur palaikoma | iškart |
+| Geltonas mygtukas: padalos pasislenka 30 px | atsakas | pelė | CSS | iškart |
+| Nuotraukos didinimas: ryškumas 160 ms; laukiant juda ruletė | būsena | paspaudus | CSS | iškart |
 | Kainos pasikeitimas, 120 ms ryškumas | būsenos pokytis | pasirinkimas | WAAPI, nutraukiama | iškart |
 | Plano forma 240 ms, rašto perėjimas | ryšys tarp skaičiaus ir vaizdo | matmenys, raštas | rAF / CSS | iškart |
 | Apatinė juosta 220 ms | erdvinis nuoseklumas | slinkimas | CSS transition | iškart |
-| Rodikliai ir ruletė, vieną kartą | paaiškinimas | pasiekus | CSS + rAF | galutinės reikšmės |
-- Motion pass: animate peržiūra pašalino kainos judėjimą vedant skaičius, sutrumpino plano, perspektyvos ir nuotraukų perėjimus, hover judesį paliko tik pelei. Choreograph nenaudotas, nes kartu juda tik hero plokštės, kurių seka jau nustatyta.
+| Rodikliai skaičiuojami nuo 0 per 1,2 s, po jais išsitraukia ruletė | paaiškinimas | pasiekus | CSS + rAF | galutinės reikšmės |
+- Motion pass: animate atmetė judesį skaičiuoklėje ir užklausoje (jomis naudojamasi, o ne grožimasi). Choreograph: skiltyje viena įeiga, nuotrauka hero – fonas, antraštė – pagrindinis elementas, mygtukai nelaukia. Puslapių perėjimai (`view-transition`) nepridėti: lėtintų kelią iki kainos.
 
 ## Decisions log
+- 2026-12-19 – `#virsus` perkeltas iš fiksuotos antraštės į puslapio viršų – naršyklė fiksuotą elementą laiko matomu ir neslinkdavo.
+- 2026-12-19 – didinant nuotrauką iškart rodoma jau įkelta versija – anksčiau buvo laukiama 1200 px failo ir ekranas likdavo juodas.
+- 2026-12-19 – puslapiai generuojami `scripts/pages.mjs`, rezultatas įrašomas į saugyklą – bendra antraštė be naujų priklausomybių.
+- 2026-12-19 – pridėti plotai 20, 50, 80, 100 m² – kaina vienu paspaudimu be klaviatūros, telefone viena 44 px eilutė.
+- 2026-12-19 – „Vienas kontaktas“ ir „Mokėjimas etapais“ pašalinti – nepatvirtinti pažadai; vietoj jų keliai į visą kiemą ir vieną darbą.
+- 2026-12-19 – rodikliai grąžinti savininko prašymu, su demonstracine žyma.
 - 2026-12-18 – užklausa apie kainą sužino iškart, ne po ekrano kadro – naršyklei sustabdžius kadrus, po 100 → 0 m² užklausoje likdavo 5 810–8 800 €.
 - 2026-12-18 – atsiliepimai, rodikliai, garantija ir darbų vadovas paslėpti – duomenys nepatvirtinti.
 - 2026-12-18 – „Dar nežinau“, kas pirks medžiagas, nepridėta – intervalas apimtų nuo vien darbų iki darbų su medžiagomis (60 m² kiemui nuo 2 260 iki 4 830 €), o abi kainas lankytojas palygina vienu paspaudimu.
@@ -108,5 +123,7 @@ Kontaktai, rekvizitai, įkainiai, rodikliai, atsiliepimai, darbų nuotraukos, da
 | Skill | Žingsnis | Nauda | Kaina |
 |---|---|---|---|
 | lt-copywriting | tekstai, klaidos, DUK, terminai, „Apie mus“ | konkretūs pranešimai, be nepatvirtintų pažadų | 1 kartą |
-| animate | judesio peržiūra | ramesnė kaina, trumpesni perėjimai | 1 kartą |
+| animate („Emil Kowalski“ principai) | judesio peržiūra, 2026-12-19 ruletės judesys | ramesnė kaina; aiškios kreivės ir trukmės, stabdymas | 2 kartus |
+| choreograph („Motion Design“) | hero, skilčių ir darbų eigos seka | viena įeiga skiltyje, mygtukai nelaukia | 1 kartą |
+| qa-reviewer | nepriklausoma ekranų ir tekstų peržiūra | 12 pastabų: schemos užrašai telefone, vienodi mygtukai, kalbos pataisos; atmesta – penki geltoni mygtukai paslaugų puslapyje | 1 kartą |
 | art-direction `evaluation.md` | konkurentų balai | bendras matas | skaityta |

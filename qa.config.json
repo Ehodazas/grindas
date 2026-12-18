@@ -3,6 +3,13 @@
   "basePath": "/grindas/",
   "pages": [
     "",
+    "paslaugos.html",
+    "trinkeliu-klojimas.html",
+    "kiemu-irengimas.html",
+    "takai-ir-terasos.html",
+    "pagrindas-ir-vandens-nuvedimas.html",
+    "trinkeliu-remontas.html",
+    "darbai.html",
     "privatumas.html"
   ],
   "requiredFeatures": [
@@ -14,7 +21,9 @@
     "@gallery",
     "@action-bar",
     "@reduced-motion",
-    "@responsive"
+    "@responsive",
+    "@pages",
+    "@motion"
   ],
   "integrationFeatures": [],
   "integration": {

@@ -340,6 +340,8 @@
       }[quote.status];
     }
     drawVisual();
+    markQuick();
+    remember();
     publish();
   }
 
@@ -416,6 +418,24 @@
     });
   });
 
+  /* Dažni plotai: vienas paspaudimas vietoj rašymo */
+  var quick = Array.prototype.slice.call(form.querySelectorAll("[data-area]"));
+  function markQuick() { quick.forEach(function (b) { b.setAttribute("aria-pressed", String(Number(b.dataset.area) === state.area)); }); }
+  quick.forEach(function (b) {
+    b.addEventListener("click", function () { form.elements.area.value = b.dataset.area; touched.area = true; render(); });
+  });
+
+  /* Pasirinkimai išlieka pereinant į paslaugų puslapius ir atgal (tik šiame naršyklės skirtuke).
+     Saugomi tik pasirinkimai, o kaina visada suskaičiuojama iš naujo. */
+  var KEY = "grindas-calc", ready = false;
+  function remember() {
+    if (!ready) return;
+    var v = {};
+    new FormData(form).forEach(function (x, k) { v[k] = x; });
+    try { sessionStorage.setItem(KEY, JSON.stringify({ v: v, mode: state.mode, touched: touched })); } catch (e) { /* saugykla išjungta */ }
+  }
+  function saved() { try { return JSON.parse(sessionStorage.getItem(KEY)); } catch (e) { return null; } }
+
   /* Paslaugų mygtukai perkelia darbų tipą į skaičiuoklę */
   document.querySelectorAll("[data-calc]").forEach(function (a) {
     a.addEventListener("click", function () {
@@ -433,7 +453,17 @@
     new URLSearchParams(location.search).forEach(function (v, k) { o[k] = v; });
     shared = Calc.decodePlan(o);
   } catch (e) { shared = null; }
+  var past = shared ? null : saved();
   if (shared) ["use", "material", "pattern", "color"].forEach(function (k) { state[k] = shared[k]; });
+  else if (past && past.v) {
+    if (cfg.uses[past.v.use]) state.use = past.v.use;
+    if (cfg.materials[past.v.material] || past.v.material === "nezinau") state.material = past.v.material;
+    if (cfg.patterns[past.v.pattern]) state.pattern = past.v.pattern;
+    if (past.v.color) state.color = past.v.color; // netinkamą dangai spalvą pakeis syncLook
+  }
+  // mygtukas iš paslaugos puslapio: ./?darbai=takas#skaiciuokle
+  var wanted = new URLSearchParams(location.search).get("darbai");
+  if (wanted && cfg.uses[wanted]) state.use = wanted;
 
   buildUse(); buildMaterials(); syncLook();
 
@@ -450,6 +480,16 @@
     touched.pattern = shared.pattern !== "perrisimas";
     touched.color = shared.color !== "pilka";
     $("planShared").hidden = false;
+  } else if (past && past.v) {
+    ["area", "a", "b", "ca", "cb"].forEach(function (k) { if (past.v[k]) form.elements[k].value = past.v[k]; });
+    ["shape", "materials", "prep"].forEach(function (k) {
+      var n = Array.prototype.filter.call(form.querySelectorAll('input[name="' + k + '"]'), function (x) { return x.value === past.v[k]; })[0];
+      if (n) n.checked = true;
+    });
+    form.elements.curbs.checked = !!past.v.curbs;
+    if (past.mode === "dims") setMode("dims");
+    touched = past.touched || {};
   }
+  ready = true;
   render();
 })();

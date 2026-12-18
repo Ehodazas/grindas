@@ -5,6 +5,7 @@
     "node": ">=20"
   },
   "scripts": {
+    "pages": "node scripts/pages.mjs",
     "dev": "node scripts/serve.mjs . 5173",
     "test:e2e": "playwright test",
     "gate": "node scripts/gate.mjs",

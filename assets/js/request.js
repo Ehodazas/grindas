@@ -25,6 +25,40 @@
     $("reqHow").textContent = "Kiemo nuotraukos padeda tiksliau įvertinti darbus.";
   }
 
+  /* ---------- Įvesti duomenys pereinant tarp puslapių ----------
+     Laikomi tik šiame naršyklės skirtuke (sessionStorage); kaina nesaugoma, ją visada pateikia skaičiuoklė. */
+  var KEY = "grindas-request", TEXT = ["name", "contact", "place", "area", "comment"], ready = false;
+  function remember() {
+    if (!ready) return;
+    var d = { service: el.service.value, touched: serviceTouched, sample: sample, calc: el.useCalc.checked };
+    TEXT.forEach(function (k) { d[k] = el[k].value; });
+    try { sessionStorage.setItem(KEY, JSON.stringify(d)); } catch (e) { /* saugykla išjungta */ }
+  }
+  function restore() {
+    var d = null;
+    try { d = JSON.parse(sessionStorage.getItem(KEY)); } catch (e) { /* nieko */ }
+    if (!d) return;
+    TEXT.forEach(function (k) { if (d[k]) el[k].value = d[k]; });
+    if (cfg.services[d.service]) el.service.value = d.service;
+    serviceTouched = !!d.touched;
+    sample = d.sample || "";
+    el.useCalc.checked = d.calc !== false;
+  }
+
+  /* Nuorodos iš kitų puslapių: ?paslauga=remontas&pavyzdys=egle-detale, ?darbai=takas */
+  function fromLink() {
+    var q = new URLSearchParams(location.search), key = q.get("paslauga"), id = q.get("pavyzdys");
+    if (cfg.services[key]) {
+      el.service.value = key;
+      serviceTouched = true;
+      sample = "";
+      (cfg.projects.length ? cfg.projects : cfg.gallery).forEach(function (g) { if ((g.id || g.img) === id) sample = g.title; });
+      dropForeignQuote();
+    } else if (cfg.uses[q.get("darbai")]) { serviceTouched = false; el.useCalc.checked = true; }
+    else return;
+    history.replaceState(null, "", location.pathname + location.hash); // atnaujinus puslapį pasirinkimas nebeperrašomas
+  }
+
   /* ---------- Kontekstas ---------- */
 
   function quote() { return window.GrindasQuote || {}; }
@@ -42,6 +76,7 @@
     $("reqSample").hidden = !sample;
     $("reqSampleText").textContent = sample ? "Patiko pavyzdys: " + sample : "";
     refresh();
+    remember();
   }
   document.addEventListener("grindas:quote", sync);
 
@@ -131,8 +166,9 @@
     $("reqText").value = letter();
     $("reqOpen").href = mailto();
   }
-  form.addEventListener("input", refresh);
-  form.addEventListener("change", refresh);
+  function changed() { refresh(); remember(); }
+  form.addEventListener("input", changed);
+  form.addEventListener("change", changed);
 
   function show(title, text, withLetter) {
     $("reqResultTitle").textContent = title;
@@ -187,5 +223,8 @@
     } else { ta.select(); done(document.execCommand("copy")); }
   });
 
+  restore();
+  fromLink();
+  ready = true;
   sync();
 })();

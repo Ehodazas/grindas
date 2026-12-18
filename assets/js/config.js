@@ -59,26 +59,36 @@ window.GRINDAS_CONFIG = {
 
   /*
    * Dangų pavyzdžiai: nuotraukų bankų vaizdai, NE įmonės darbai, todėl be vietų ir plotų.
-   * Įrašius tikrus objektus į „projects“, skiltis vadinasi „Atlikti darbai“ ir rodo juos vietoj pavyzdžių.
+   * Pagrindiniame puslapyje rodomi pirmi trys, darbai.html – visi. max: 800 – yra tik 800 px failas.
+   * Įrašius tikrus objektus į „projects“, abiejuose puslapiuose rodomi jie, skiltis vadinasi „Atlikti darbai“.
    */
   gallery: [
     { img: "ivaziavimas-tujos", w: 1400, h: 1118, pos: "18% 50%", title: "Įvažiavimas prie garažo", note: "Pilkos betoninės trinkelės, kraštas prie gyvatvorės išklotas skirtingu raštu.", service: "kiemai",
       alt: "Pilkų trinkelių įvažiavimas į garažą palei aukštą tujų gyvatvorę" },
-    { img: "terasa-laipteliai", w: 1600, h: 1000, title: "Pakelta terasa su laipteliais", note: "Plokštės viršuje, lenkti betoniniai laipteliai, atraminis bortas.", service: "takai",
+    { img: "terasa-laipteliai", w: 1600, h: 1000, title: "Pakelta terasa su laipteliais", note: "Viršuje plokštės, laipteliai lenkti, kraštą laiko atraminis bortelis.", service: "takai", wish: "Norėčiau panašios terasos",
       alt: "Pakelta plokščių terasa su lenktais betoniniais laipteliais rudenėjančiame sode" },
-    { img: "kiemas-aikstele", w: 1600, h: 1067, title: "Aikštelė su akmens bortu", note: "Dviejų spalvų trinkelės, apvali poilsio vieta.", service: "kiemai",
+    { img: "kiemas-aikstele", w: 1600, h: 1067, title: "Aikštelė su akmens borteliu", note: "Dviejų spalvų trinkelės, apvali poilsio vieta.", service: "kiemai",
       alt: "Dviejų spalvų trinkelių aikštelė su akmeniniu bortu ir augalais" },
-    { img: "egle-detale", w: 1600, h: 1067, title: "Siūlės: eglutės raštas", note: "Trinkelės susikabina, todėl danga geriau laiko sukančius ratus.", service: "klojimas",
+    { img: "egle-detale", w: 1600, h: 1067, title: "Eglutės raštas iš arti", note: "Trinkelės susikabina, todėl danga geriau laiko sukančius ratus.", service: "klojimas",
       alt: "Eglute išklotos trinkelės ir siūlės tarp jų iš arti" },
-    { img: "borto-detale", w: 1200, h: 800, title: "Kraštas: bortelis prie trinkelių", note: "Bortelis neleidžia kraštinėms trinkelėms išsiskirstyti.", service: "borteliai",
+    { img: "borto-detale", w: 1200, h: 800, title: "Bortelis prie trinkelių", note: "Bortelis neleidžia kraštinėms trinkelėms išsiskirstyti.", service: "borteliai",
       alt: "Betoninis bortas tarp trinkelių dangos ir skaldos" },
-    { img: "klojimas-eiga", w: 1600, h: 1067, title: "Darbas: klojimas ant išlyginto sluoksnio", note: "Po trinkelėmis – išlygintas smėlio arba skaldos atsijų sluoksnis.", service: "klojimas",
-      alt: "Dalis dangos jau paklota, šalia ant smėlio sukrautos trinkelės" }
+    { img: "klojimas-eiga", w: 1600, h: 1067, title: "Klojimas ant išlyginto sluoksnio", note: "Po trinkelėmis – išlygintas smėlio arba skaldos atsijų sluoksnis.", service: "klojimas",
+      alt: "Dalis dangos jau paklota, šalia ant smėlio sukrautos trinkelės" },
+    { img: "takas-borteliai", w: 1600, h: 1067, title: "Lenktas takas prie namo", note: "Trinkelės klojamos pagal lanką, kraštą laiko akmens bortelis.", service: "takai", wish: "Norėčiau panašaus tako",
+      alt: "Lenktas trinkelių takas tarp krūmų su žemu akmens borteliu" },
+    { img: "vandens-groteles", w: 800, h: 533, max: 800, title: "Lietaus šulinėlio grotelės", note: "Danga nuolydžiu veda vandenį į žemiausią vietą.", service: "vanduo",
+      alt: "Lietaus šulinėlio grotelės pilkų plokščių dangoje" }
   ],
 
   /*
-   * Tikri atlikti darbai. Tušti laukai svetainėje nerodomi.
-   * { img: "failo-vardas", w: 1600, h: 1067, alt: "", title: "", place: "", area: 70, materials: "", problem: "", solution: "", service: "kiemai" }
+   * Tikri atlikti darbai. Tušti laukai svetainėje nerodomi. Privalomi: img, w, h, alt, title, service.
+   * { img: "kiemas-garliava", w: 1600, h: 1067, alt: "Ką matome nuotraukoje", title: "Kiemas Garliavoje",
+   *   place: "Garliava", area: 70, materials: "", problem: "", solution: "", result: "",
+   *   service: "kiemai", wish: "Norėčiau panašaus kiemo", services: ["pagrindas", "borteliai"],
+   *   photos: ["kiemas-garliava-2", "kiemas-garliava-3"],   // papildomos nuotraukos
+   *   before: "kiemas-garliava-pries" }                      // tas pats kampas prieš darbus: atsiranda „prieš ir po“ slankiklis
+   * Filtras pagal paslaugą darbai.html atsiranda nuo 6 darbų, kai yra bent dvi paslaugos.
    */
   projects: [],
 
@@ -107,15 +117,17 @@ window.GRINDAS_CONFIG = {
     ]
   },
 
-  /* Rodikliai „Apie mus“. Skaičiai pavyzdiniai, todėl paslėpti. Įrašę patvirtintus: show: true, demo: false. */
+  /* Rodikliai „Apie mus“. Skaičiai pavyzdiniai ir taip pažymėti. Įrašę patvirtintus: demo: false.
+   * Kai visa svetainė nebe demo (viršuje demo: false), nepatvirtinti rodikliai nerodomi. */
+  // Garantijos metus tvirtinkite tik kartu su sąlygomis žemiau, lauke „warranty“.
   trust: {
-    show: false,
+    show: true,
     demo: true,
     stats: [
-      { value: "5 metai", label: "garantija darbams" },
+      { value: "5 metai", label: "garantija atliktiems darbams" },
       { value: "10+", label: "metų patirtis" },
-      { value: "350+", label: "įrengtų objektų" },
-      { value: "1–2 d.", label: "iki apžiūros" }
+      { value: "350+", label: "įrengtų kiemų, takų ir įvažiavimų" },
+      { value: "1–2 d.", label: "iki apžiūros vietoje" }
     ]
   },
 

@@ -3,12 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>GRINDAS — trinkelių klojimas ir kiemo įrengimas</title>
-  <meta name="description" content="Trinkelių klojimas, pagrindo paruošimas ir kiemų įrengimas Kauno ir Vilniaus regionuose. Preliminarią kainą apskaičiuosite be registracijos.">
+  <title>Trinkelių klojimas ir kiemų įrengimas Kaune ir Vilniuje — GRINDAS</title>
+  <meta name="description" content="Kiemai, įvažiavimai, takai ir terasos iš trinkelių, seno grindinio remontas Kaune, Vilniuje ir aplinkiniuose rajonuose. Preliminari kaina be registracijos.">
   <meta name="theme-color" content="#1C1F1D">
+  <link rel="canonical" href="https://ehodazas.github.io/grindas/">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="lt_LT">
-  <meta property="og:title" content="GRINDAS — trinkelių klojimas ir kiemo įrengimas">
+  <meta property="og:title" content="GRINDAS — trinkelių klojimas ir kiemų įrengimas">
   <meta property="og:description" content="Pagrindo paruošimas, trinkelių klojimas, borteliai. Preliminari kaina be registracijos.">
   <meta property="og:url" content="https://ehodazas.github.io/grindas/">
   <meta property="og:image" content="https://ehodazas.github.io/grindas/assets/img/og.jpg">
@@ -18,7 +19,7 @@
   <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
   <link rel="preload" as="font" type="font/woff2" href="assets/fonts/manrope-lt.woff2" crossorigin>
   <link rel="preload" as="image" href="assets/img/photos/trinkeliu-klojimas.webp" imagesrcset="assets/img/photos/trinkeliu-klojimas-900.webp 900w, assets/img/photos/trinkeliu-klojimas-1200.webp 1200w, assets/img/photos/trinkeliu-klojimas.webp 1672w" imagesizes="100vw" fetchpriority="high">
-  <link rel="stylesheet" href="assets/css/styles.css?v=20261218-3">
+  <link rel="stylesheet" href="assets/css/styles.css?v=20261219-3">
   <script>
     if ("IntersectionObserver" in window && !(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) {
       document.documentElement.classList.add("hero-anim");
@@ -26,9 +27,10 @@
   </script>
 </head>
 <body>
+  <span id="virsus" class="anchor" aria-hidden="true"></span>
   <a class="skip" href="#turinys">Pereiti prie turinio</a>
 
-  <header class="site-header" id="virsus">
+  <header class="site-header">
     <div class="topbar">
       <div class="wrap topbar-inner">
         <span class="tb-item"><span class="tb-label">Tel.</span> <a href="#" data-biz="phone">—</a></span>
@@ -48,10 +50,10 @@
       </button>
       <nav id="nav" class="nav" aria-label="Pagrindinė navigacija">
         <ul data-testid="nav-menu">
-          <li><a href="#apie">Apie mus</a></li>
-          <li><a href="#paslaugos">Paslaugos</a></li>
+          <li><a href="paslaugos.html">Paslaugos</a></li>
+          <li><a href="darbai.html">Pavyzdžiai</a></li>
           <li><a href="#skaiciuokle">Skaičiuoklė</a></li>
-          <li><a href="#projektai">Pavyzdžiai</a></li>
+          <li><a href="#apie">Apie mus</a></li>
           <li><a href="#duk">DUK</a></li>
           <li><a href="#kontaktai">Užklausa</a></li>
         </ul>
@@ -72,8 +74,8 @@
       </figure>
       <div class="hero-shade" aria-hidden="true"></div>
       <div class="wrap hero-inner">
-        <h1 id="hero-title" class="hero-title">Trinkelių klojimas ir kiemo įrengimas</h1>
-        <p class="hero-lead">Esame meistrų komanda, kuri Kauno ir Vilniaus regionuose įrengia kiemus, įvažiavimus bei takus ir remontuoja seną trinkelių dangą.</p>
+        <h1 id="hero-title" class="hero-title">Trinkelių klojimas ir kiemų įrengimas</h1>
+        <p class="hero-lead">Įrengiame kiemus, įvažiavimus, takus ir terasas, perklojame seną grindinį. Dirbame Kaune, Vilniuje ir aplinkiniuose rajonuose.</p>
         <div class="hero-actions">
           <a class="btn btn-tape" href="#skaiciuokle" data-testid="primary-cta">Apskaičiuoti kainą <span class="arrow" aria-hidden="true">→</span></a>
           <a class="btn btn-ghost" href="#kontaktai" data-tel>Skambinti</a>
@@ -83,10 +85,18 @@
       <p class="demo-tag">Demo projektas</p>
     </section>
 
+    <!-- SLENKANTI RULETĖ (motion.js) -->
+    <div class="tape-run" id="tapeRun">
+      <div class="tape-track" aria-hidden="true">
+        <ul class="tape-words"><li>Kiemai</li><li>Įvažiavimai</li><li>Takai</li><li>Terasos</li><li>Pagrindai</li><li>Borteliai</li><li>Vandens nuvedimas</li><li>Perklojimas</li></ul>
+      </div>
+      <button type="button" class="tape-stop" aria-pressed="false" aria-label="Sustabdyti slenkančią juostą" hidden></button>
+    </div>
+
     <!-- APIE -->
     <section class="section about" id="apie" aria-labelledby="about-title">
       <div class="wrap about-grid">
-        <figure class="about-photo">
+        <figure class="about-photo" data-in>
           <img src="assets/img/photos/klojimas-rankos-800.webp"
                srcset="assets/img/photos/klojimas-rankos-800.webp 800w, assets/img/photos/klojimas-rankos-1200.webp 1200w, assets/img/photos/klojimas-rankos.webp 1600w"
                sizes="(max-width: 900px) 100vw, 46vw" width="1600" height="1067" loading="lazy" decoding="async"
@@ -94,10 +104,10 @@
         </figure>
         <div class="about-text">
           <h2 id="about-title" class="h2">Apie mus</h2>
-          <p class="lede">Nuo žemės kasimo iki trinkelių klojimo jūsų kieme dirba ta pati komanda su savo mini ekskavatoriumi, savivarčiu ir klojimo įranga.</p>
+          <p class="lede">Ruošiame pagrindus, formuojame nuolydžius, montuojame bortelius ir klojame trinkeles. Galite kreiptis dėl viso kiemo arba tik dėl vieno darbo.</p>
           <dl class="why-list">
-            <div><dt>Vienas kontaktas</dt><dd>Nuo pirmos apžiūros iki darbų pabaigos bendraujate su tuo pačiu žmogumi.</dd></div>
-            <div><dt>Mokėjimas etapais</dt><dd>Už kiekvieną darbų etapą mokate jį užbaigus.</dd></div>
+            <div><dt>Visas kiemas</dt><dd>Nuo matavimų ir kasimo iki sutvarkytų kraštų prie vejos. <a class="link-btn" href="kiemu-irengimas.html">Kiemų įrengimas</a></dd></div>
+            <div><dt>Vienas darbas</dt><dd>Tik pagrindas, tik klojimas, borteliai arba įdubusios vietos remontas. <a class="link-btn" href="paslaugos.html">Visos paslaugos</a></dd></div>
           </dl>
           <div class="about-person" id="aboutPerson" hidden>
             <img class="about-person-photo" src="assets/img/photos/darbu-vadovas.webp" width="240" height="240" alt="" loading="lazy" decoding="async">
@@ -111,7 +121,7 @@
       </div>
 
       <div class="wrap about-facts">
-        <p class="demo-label stats-demo" id="trustDemo" hidden>Pavyzdiniai rodikliai ir garantija, ne patvirtinti įmonės duomenys</p>
+        <p class="demo-label stats-demo" id="trustDemo" hidden>Demonstraciniai skaičiai, ne patvirtinti įmonės duomenys</p>
         <ul class="stats" id="trustStats" role="list"></ul>
       </div>
     </section>
@@ -133,23 +143,23 @@
                   <li>Pjovimas kraštuose ir aplink šulinius</li>
                   <li>Siūlių užpildymas ir dangos vibravimas</li>
                 </ul>
-                <p class="acc-cta"><a class="btn btn-line-dark" href="#skaiciuokle" data-calc="" data-service="klojimas">Apskaičiuoti kainą</a></p>
+                <p class="acc-cta"><a class="btn btn-line-dark" href="#skaiciuokle" data-calc="" data-service="klojimas">Apskaičiuoti kainą</a> <a class="link-btn" href="trinkeliu-klojimas.html">Plačiau<span class="sr-only">: trinkelių klojimas</span></a></p>
               </div>
             </li>
             <li class="acc-item" id="p-kiemai" data-photo="kiemas-aikstele" data-alt="Trinkelėmis išklota aikštelė kieme">
               <h3><button type="button" class="acc-btn" aria-expanded="false" aria-controls="acc-2" id="accb-2">Kiemų ir įvažiavimų įrengimas</button></h3>
               <div class="acc-panel" id="acc-2" role="region" aria-labelledby="accb-2" hidden>
-                <p>Naujas kiemas ar įvažiavimas nuo nulio arba žvyro pakeitimas trinkelėmis.</p>
+                <p>Naujas kiemas ar įvažiavimas, taip pat trinkelės vietoj žvyro.</p>
                 <ul class="acc-list">
                   <li>Vietos automobiliams ir posūkių planavimas</li>
                   <li>Nuolydžiai nuo namo ir garažo</li>
                   <li>Storesnės trinkelės ir tvirtesnis pagrindas įvažiavimui</li>
                   <li>Sujungimas su gatve, vartais ir laiptais</li>
                 </ul>
-                <p class="acc-cta"><a class="btn btn-line-dark" href="#skaiciuokle" data-calc="kiemas" data-service="kiemai">Apskaičiuoti kiemo kainą</a></p>
+                <p class="acc-cta"><a class="btn btn-line-dark" href="#skaiciuokle" data-calc="kiemas" data-service="kiemai">Apskaičiuoti kainą</a> <a class="link-btn" href="kiemu-irengimas.html">Plačiau<span class="sr-only">: kiemų ir įvažiavimų įrengimas</span></a></p>
               </div>
             </li>
-            <li class="acc-item" id="p-takai" data-photo="takas-sodas" data-alt="Trinkelių takas per sodą">
+            <li class="acc-item" id="p-takai" data-photo="takas-borteliai" data-alt="Lenktas trinkelių takas tarp krūmų">
               <h3><button type="button" class="acc-btn" aria-expanded="false" aria-controls="acc-3" id="accb-3">Takai ir terasos</button></h3>
               <div class="acc-panel" id="acc-3" role="region" aria-labelledby="accb-3" hidden>
                 <p>Takai nuo vartų iki durų, aplink namą ar į sodą ir terasos prie namo.</p>
@@ -159,7 +169,7 @@
                   <li>Laipteliai ir aukščių perėjimai</li>
                   <li>Terasos iš plokščių su nuolydžiu nuo sienos</li>
                 </ul>
-                <p class="acc-cta"><a class="btn btn-line-dark" href="#skaiciuokle" data-calc="takas" data-service="takai">Apskaičiuoti kainą</a></p>
+                <p class="acc-cta"><a class="btn btn-line-dark" href="#skaiciuokle" data-calc="takas" data-service="takai">Apskaičiuoti kainą</a> <a class="link-btn" href="takai-ir-terasos.html">Plačiau<span class="sr-only">: takai ir terasos</span></a></p>
               </div>
             </li>
             <li class="acc-item" id="p-pagrindas" data-photo="skaldos-pagrindas" data-alt="Krautuvo kaušas ant paskleistos skaldos pagrindo">
@@ -172,11 +182,10 @@
                   <li>Skaldos pagrindas, tankinamas sluoksniais</li>
                   <li>Aukščių ir nuolydžių formavimas</li>
                 </ul>
-                <p class="acc-cta"><a class="btn btn-line-dark" href="#kontaktai" data-request="pagrindas">Gauti pasiūlymą</a>
-                  <button type="button" class="link-btn" id="layersToggle" aria-expanded="false" aria-controls="layersBody">Rodyti dangos sluoksnius</button></p>
+                <p class="acc-cta"><a class="btn btn-line-dark" href="#kontaktai" data-request="pagrindas">Gauti sąmatą</a> <a class="link-btn" href="pagrindas-ir-vandens-nuvedimas.html#sluoksniai">Dangos sluoksniai</a></p>
               </div>
             </li>
-            <li class="acc-item" id="p-borteliai" data-photo="takas-borteliai" data-alt="Lenktas trinkelių takas su borteliais tarp krūmų">
+            <li class="acc-item" id="p-borteliai" data-photo="borto-detale" data-alt="Betoninis bortelis tarp trinkelių ir skaldos">
               <h3><button type="button" class="acc-btn" aria-expanded="false" aria-controls="acc-5" id="accb-5">Bortelių montavimas</button></h3>
               <div class="acc-panel" id="acc-5" role="region" aria-labelledby="accb-5" hidden>
                 <p>Bortelis laiko dangos kraštą, kad trinkelės neišsiskirstytų.</p>
@@ -186,7 +195,7 @@
                   <li>Pakelti borteliai prie gatvės ir įvažiavimo</li>
                   <li>Senų, išvirtusių bortelių perstatymas</li>
                 </ul>
-                <p class="acc-cta"><a class="btn btn-line-dark" href="#kontaktai" data-request="borteliai">Gauti pasiūlymą</a></p>
+                <p class="acc-cta"><a class="btn btn-line-dark" href="#kontaktai" data-request="borteliai">Gauti sąmatą</a> <a class="link-btn" href="pagrindas-ir-vandens-nuvedimas.html">Plačiau<span class="sr-only">: borteliai</span></a></p>
               </div>
             </li>
             <li class="acc-item" id="p-vanduo" data-photo="vandens-groteles" data-alt="Lietaus vandens grotelės plokščių dangoje">
@@ -199,7 +208,7 @@
                   <li>Lietaus šulinėliai ir vamzdynai</li>
                   <li>Prijungimas prie drenažo ar esamos sistemos</li>
                 </ul>
-                <p class="acc-cta"><a class="btn btn-line-dark" href="#kontaktai" data-request="vanduo">Užsisakyti apžiūrą</a></p>
+                <p class="acc-cta"><a class="btn btn-line-dark" href="#kontaktai" data-request="vanduo">Gauti sąmatą</a> <a class="link-btn" href="pagrindas-ir-vandens-nuvedimas.html">Plačiau<span class="sr-only">: vandens nuvedimas</span></a></p>
               </div>
             </li>
             <li class="acc-item" id="p-remontas" data-photo="klojimas-eiga" data-alt="Perklojamos trinkelės, šalia sukrauti blokeliai">
@@ -213,43 +222,18 @@
                   <li>Dangos atstatymas po vandentiekio, kanalizacijos ar kabelių darbų</li>
                   <li>Išplautų siūlių užpildymas ir žolės pašalinimas</li>
                 </ul>
-                <p class="acc-cta"><a class="btn btn-line-dark" href="#kontaktai" data-request="remontas">Gauti remonto sąmatą</a></p>
+                <p class="acc-cta"><a class="btn btn-line-dark" href="#kontaktai" data-request="remontas">Gauti sąmatą</a> <a class="link-btn" href="trinkeliu-remontas.html">Plačiau<span class="sr-only">: trinkelių remontas</span></a></p>
               </div>
             </li>
           </ul>
+          <p class="more"><a class="link-btn" href="paslaugos.html">Padėkite išsirinkti paslaugą</a></p>
         </div>
-        <figure class="services-photo" aria-live="polite">
+        <figure class="services-photo" data-in aria-live="polite">
           <img id="servicePhoto" src="assets/img/photos/egle-detale-800.webp"
                width="800" height="533" loading="lazy" decoding="async"
                alt="Trinkelės, išklotos eglute, iš arti">
           <span class="tape-tag" id="servicePhotoTag" aria-hidden="true">Trinkelių klojimas</span>
         </figure>
-      </div>
-      <div class="wrap layers-body" id="layersBody" role="region" aria-labelledby="base-title" hidden>
-        <div class="layers-grid">
-          <div class="layers-text">
-            <h3 class="h3" id="base-title">Kas po trinkelėmis</h3>
-            <p class="layers-lede">Tinkamai paruoštas pagrindas lemia, ar danga ilgai išliks lygi. Paspauskite sluoksnį.</p>
-            <div class="xs-controls">
-              <div class="xs-control">
-                <span class="xs-control-label" id="lbl-load">Apkrova</span>
-                <div class="seg" role="radiogroup" aria-labelledby="lbl-load" id="loadSeg"></div>
-              </div>
-              <div class="xs-control">
-                <span class="xs-control-label" id="lbl-soil">Gruntas</span>
-                <div class="seg" role="radiogroup" aria-labelledby="lbl-soil" id="soilSeg"></div>
-              </div>
-              <p class="xs-depth" aria-live="polite"><span>Kasimo gylis</span> <strong id="xsDepth">—</strong></p>
-              <p class="hint" id="xsSoilNote"></p>
-            </div>
-            <div class="xsec-info" id="xsecInfo" aria-live="polite"></div>
-          </div>
-          <figure class="xsec-figure">
-            <svg id="xsecSvg" viewBox="0 0 700 540" role="group" aria-label="Dangos sluoksnių pjūvis"></svg>
-            <figcaption class="hint">Orientaciniai storiai. Tikslų pagrindo storį nustatome apžiūrėję gruntą. <button type="button" class="link-btn" id="xsecReplay">Parodyti klojimo eiliškumą</button></figcaption>
-          </figure>
-        </div>
-        <button type="button" class="btn btn-line-dark" id="layersClose">Slėpti sluoksnius</button>
       </div>
     </section>
 
@@ -277,6 +261,9 @@
                   <span class="unit-wrap unit-big"><input type="text" inputmode="decimal" name="area" placeholder="Pvz., 60" autocomplete="off" aria-describedby="err-area areaHint"><span class="unit">m²</span></span>
                   <span class="field-err" id="err-area"></span>
                 </label>
+                <div class="pf-quick" role="group" aria-label="Dažni plotai, m²">
+                  <button type="button" data-area="20">20</button><button type="button" data-area="50">50</button><button type="button" data-area="80">80</button><button type="button" data-area="100">100</button>
+                </div>
                 <p class="hint" id="areaHint">Užtenka apytikslio. Vienam automobiliui pastatyti reikia maždaug 15 m².</p>
               </div>
               <div class="dims" data-mode="dims" hidden>
@@ -379,7 +366,7 @@
                 <tfoot><tr><th scope="row">Iš viso</th><td id="tLow">–</td><td id="tHigh">–</td></tr></tfoot>
               </table>
             </details>
-            <p class="hint">Tai ne pasiūlymas: tiksli kaina paaiškėja apžiūrėjus vietą.</p>
+            <p class="hint">Tai ne galutinis pasiūlymas: tiksli kaina paaiškėja apžiūrėjus vietą.</p>
           </div>
         </div>
       </div>
@@ -393,6 +380,7 @@
           <p class="lede" id="worksNote">Nuotraukos iš nuotraukų bankų, ne mūsų objektai. Jos padės parodyti, kokio rašto, krašto ar spalvos norite.</p>
         </header>
         <ul class="projects" id="projects" role="list"></ul>
+        <p class="more"><a class="btn btn-line-dark" href="darbai.html">Visi pavyzdžiai</a></p>
       </div>
     </section>
 
@@ -401,12 +389,12 @@
       <div class="wrap">
         <h2 id="process-title" class="h2">Kaip vyksta darbai</h2>
         <ol class="steps">
-          <li><span class="step-n">01</span><strong>Užklausa</strong><span>Vieta, plotas, ko norite.</span></li>
-          <li><span class="step-n">02</span><strong>Apžiūra</strong><span>Matavimai, gruntas, aukščiai.</span></li>
-          <li><span class="step-n">03</span><strong>Sąmata</strong><span>Raštu, su terminu.</span></li>
-          <li><span class="step-n">04</span><strong>Pagrindas</strong><span>Kasimas, borteliai, skalda.</span></li>
-          <li><span class="step-n">05</span><strong>Klojimas</strong><span>Trinkelės, siūlės, vibravimas.</span></li>
-          <li><span class="step-n">06</span><strong>Sutvarkymas</strong><span>Išvežame gruntą bei atliekas ir sutvarkome kraštus prie vejos.</span></li>
+          <li><span class="step-n">01</span><strong>Užklausa</strong><span>Nurodote vietą, plotą ir darbus.</span></li>
+          <li><span class="step-n">02</span><strong>Apžiūra</strong><span>Išmatuojame, patikriname gruntą ir aukščius.</span></li>
+          <li><span class="step-n">03</span><strong>Sąmata</strong><span>Surašome darbus, medžiagas ir terminą.</span></li>
+          <li><span class="step-n">04</span><strong>Pagrindas</strong><span>Kasame, montuojame bortelius, tankiname skaldą.</span></li>
+          <li><span class="step-n">05</span><strong>Klojimas</strong><span>Klojame, užpildome siūles, vibruojame.</span></li>
+          <li><span class="step-n">06</span><strong>Sutvarkymas</strong><span>Išvežame gruntą ir atliekas, sutvarkome kraštus prie vejos.</span></li>
         </ol>
       </div>
     </section>
@@ -428,10 +416,10 @@
       <div class="wrap faq-grid">
         <h2 id="faq-title" class="h2">Dažni klausimai</h2>
         <div class="faq-list">
-          <details><summary>Kiek kainuoja trinkelių klojimas?</summary><p>Daugiausia lemia plotas, danga ir tai, ar reikia ruošti pagrindą. Mažame plote kvadratinis metras kainuoja daugiau, nes technikos atvežimas padalijamas mažiau metrų. Intervalą savo kiemui pamatysite <a href="#skaiciuokle">skaičiuoklėje</a>.</p></details>
+          <details><summary>Kiek kainuoja trinkelių klojimas?</summary><p>Daugiausia lemia plotas, danga ir tai, ar reikia ruošti pagrindą. Mažame plote kvadratinis metras kainuoja daugiau, nes technikos atvežimo išlaidos tenka mažesniam plotui. Intervalą savo kiemui pamatysite <a href="#skaiciuokle">skaičiuoklėje</a>.</p></details>
           <details><summary>Ar galima užsakyti darbus be medžiagų?</summary><p>Taip, trinkeles ir bortelius galite pirkti patys. Skaičiuoklėje pasirinkite „Tik darbai“. Prieš pirkdami pasitarkite dėl kiekio ir storio: dalis trinkelių sunaudojama pjaunant kraštus, o įvažiavimui reikia storesnių.</p></details>
           <details><summary>Kiek trunka kiemo įrengimas?</summary><p>Priklauso nuo ploto, grunto ir oro. Kasimas ir pagrindo tankinimas dažnai užima daugiau laiko nei pats klojimas. Terminą įrašome į sąmatą, kai apžiūrime vietą.</p></details>
-          <details><summary>Ar įrengiamas vandens nuvedimas?</summary><p>Taip. Pirmiausia suformuojame nuolydį nuo pastato, o kur jo nepakanka, montuojame latakus ar šulinėlius. Į skaičiuoklės kainą šie darbai neįeina, nes priklauso nuo aukščių ir to, kur vandenį galima nuvesti.</p></details>
+          <details><summary>Ar įrengiate vandens nuvedimą?</summary><p>Taip. Pirmiausia suformuojame nuolydį nuo pastato, o kur jo nepakanka, montuojame latakus ar šulinėlius. Į skaičiuoklės kainą šie darbai neįeina, nes priklauso nuo aukščių ir to, kur vandenį galima nuvesti.</p></details>
           <details><summary>Ar galima panaudoti senas trinkeles?</summary><p>Dažnai galima, jei jos nesuskilusios ir vienodo storio. Jas išimame, nuvalome, sutvarkome pagrindą ir paklojame iš naujo. Kiek jų tiks, matyti tik vietoje.</p></details>
           <details><summary>Kaip sudaroma galutinė sąmata?</summary><p>Atvažiuojame, išmatuojame plotą ir aukščius, patikriname gruntą ir privažiavimą. Tada aptariame dangą, o sąmatoje atskirai surašome darbus, medžiagas ir jų kiekius.</p></details>
         </div>
@@ -443,7 +431,7 @@
       <div class="wrap request-grid">
         <div class="request-side">
           <h2 id="request-title" class="h2">Gaukite individualią sąmatą</h2>
-          <p class="lede">Parašykite, ką norite įrengti. Skaičiuoklės pildyti nebūtina. Pasitarsime, apžiūrėsime vietą ir pateiksime sąmatą raštu.</p>
+          <p class="lede">Parašykite, ką norite įrengti. Skaičiuoklės pildyti nebūtina. Apžiūrėję vietą parengsime sąmatą raštu.</p>
           <p class="request-call">Greičiau telefonu: <a data-biz="phone" href="#kontaktai">–</a><span data-biz="hours"></span></p>
         </div>
 
@@ -530,8 +518,16 @@
         <div><dt>Dirbame</dt><dd id="areaFoot">—</dd></div>
       </dl>
     </div>
+    <nav class="wrap foot-nav" aria-label="Paslaugų puslapiai">
+      <a href="trinkeliu-klojimas.html">Trinkelių klojimas</a>
+      <a href="kiemu-irengimas.html">Kiemai ir įvažiavimai</a>
+      <a href="takai-ir-terasos.html">Takai ir terasos</a>
+      <a href="pagrindas-ir-vandens-nuvedimas.html">Pagrindas ir vanduo</a>
+      <a href="trinkeliu-remontas.html">Trinkelių remontas</a>
+      <a href="darbai.html">Pavyzdžiai</a>
+    </nav>
     <div class="wrap footer-inner">
-      <p><span class="demo-only">Demo projektas: įmonė, kontaktai ir kainos pavyzdiniai.</span> Nuotraukos: Unsplash ir projekto autoriaus.</p>
+      <p><span class="demo-only">Demo projektas: įmonė, kontaktai, kainos ir skaičiai pavyzdiniai.</span> Nuotraukos: Unsplash ir projekto autoriaus.</p>
       <span class="foot-links"><span class="foot-social" data-social></span> <a href="privatumas.html">Privatumo politika</a> <a href="#virsus">Į viršų</a></span>
     </div>
   </footer>
@@ -542,9 +538,9 @@
   </div>
 
   <dialog class="lightbox" id="lightbox" aria-labelledby="lbTitle">
-    <img id="lbImg" width="1200" height="800" alt="">
+    <div class="lb-stage"><img id="lbImg" width="1200" height="800" alt=""><span class="lb-load" aria-hidden="true"></span></div>
     <div class="lb-bar">
-      <p><strong id="lbTitle"></strong> <span id="lbNote"></span></p>
+      <p><strong id="lbTitle"></strong> <span id="lbNote"></span> <span id="lbStatus" role="status"></span></p>
       <div>
         <button type="button" class="btn btn-ghost" id="lbPrev">Ankstesnė</button>
         <button type="button" class="btn btn-ghost" id="lbNext">Kita</button>
@@ -553,11 +549,13 @@
     </div>
   </dialog>
 
-  <script defer src="assets/js/config.js?v=20261218-3"></script>
-  <script defer src="assets/js/calc.js?v=20261218-3"></script>
-  <script defer src="assets/js/paving.js?v=20261218-3"></script>
-  <script defer src="assets/js/planner.js?v=20261218-3"></script>
-  <script defer src="assets/js/request.js?v=20261218-3"></script>
-  <script defer src="assets/js/main.js?v=20261218-3"></script>
+  <script defer src="assets/js/config.js?v=20261219-3"></script>
+  <script defer src="assets/js/calc.js?v=20261219-3"></script>
+  <script defer src="assets/js/paving.js?v=20261219-3"></script>
+  <script defer src="assets/js/planner.js?v=20261219-3"></script>
+  <script defer src="assets/js/request.js?v=20261219-3"></script>
+  <script defer src="assets/js/gallery.js?v=20261219-3"></script>
+  <script defer src="assets/js/main.js?v=20261219-3"></script>
+  <script defer src="assets/js/motion.js?v=20261219-3"></script>
 </body>
 </html>

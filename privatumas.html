@@ -8,7 +8,7 @@
   <meta name="theme-color" content="#F6F3EE">
   <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
   <link rel="preload" as="font" type="font/woff2" href="assets/fonts/manrope-lt.woff2" crossorigin>
-  <link rel="stylesheet" href="assets/css/styles.css?v=20261218-3">
+  <link rel="stylesheet" href="assets/css/styles.css?v=20261219-3">
   <style>
     .policy { max-width: 760px; padding-top: 56px; padding-bottom: 96px; }
     .policy h1 { margin-bottom: .3em; }
@@ -22,19 +22,42 @@
   </style>
 </head>
 <body class="page-light">
+  <span id="virsus" class="anchor" aria-hidden="true"></span>
   <header class="site-header">
+    <div class="topbar">
+      <div class="wrap topbar-inner">
+        <span class="tb-item"><span class="tb-label">Tel.</span> <a href="#" data-biz="phone">—</a></span>
+        <span class="tb-item tb-email"><span class="tb-label">El. paštas</span> <a href="#" data-biz="email">—</a></span>
+        <span class="tb-item tb-hours"><span class="tb-label">Darbo laikas</span> <span data-biz="hours">—</span></span>
+        <span class="tb-item tb-social" data-social></span>
+      </div>
+    </div>
     <div class="wrap header-inner">
-      <a class="brand" href="index.html" aria-label="GRINDAS — į pradžią">
+      <a class="brand" href="./" aria-label="GRINDAS — į pagrindinį puslapį">
         <svg class="brand-mark" viewBox="0 0 26 16" aria-hidden="true"><path d="M7 0h9l-5 7H2zM16 9h8l-5 7h-9z"/></svg>
         <span>GRINDAS</span>
       </a>
-      <a class="link-btn" style="margin-left:auto" href="index.html">Grįžti į pradžią</a>
+      <button class="nav-toggle" type="button" data-testid="nav-toggle" aria-expanded="false" aria-controls="nav">
+        <span class="nav-toggle-bars" aria-hidden="true"></span>
+        <span class="nav-toggle-text">Meniu</span>
+      </button>
+      <nav id="nav" class="nav" aria-label="Pagrindinė navigacija">
+        <ul data-testid="nav-menu">
+          <li><a href="paslaugos.html">Paslaugos</a></li>
+          <li><a href="darbai.html">Pavyzdžiai</a></li>
+          <li><a href="./#skaiciuokle">Skaičiuoklė</a></li>
+          <li><a href="./#apie">Apie mus</a></li>
+          <li><a href="./#duk">DUK</a></li>
+          <li><a href="./#kontaktai">Užklausa</a></li>
+        </ul>
+        <a class="btn btn-cream nav-cta" href="tel:" data-tel>Skambinti</a>
+      </nav>
     </div>
   </header>
 
-  <main class="wrap policy">
+  <main class="wrap policy" id="turinys">
     <h1 class="h2">Privatumo politika</h1>
-    <p class="updated">Atnaujinta 2026-12-18. <span class="placeholder">Demo projektas: laužtiniuose skliaustuose pažymėtus duomenis tikra įmonė turi pakeisti savo.</span></p>
+    <p class="updated">Atnaujinta 2026-12-19. <span class="placeholder">Demo projektas: laužtiniuose skliaustuose pažymėtus duomenis tikra įmonė turi pakeisti savo.</span></p>
 
     <h2>Kas tvarko duomenis</h2>
     <p>Duomenų valdytojas: <strong>[Įmonės pavadinimas, įmonės kodas, adresas]</strong>. Klausimais dėl duomenų rašykite <strong>[el. paštas]</strong> arba skambinkite <strong>[telefonas]</strong>.</p>
@@ -56,7 +79,7 @@
     <h2>Ką renka pati svetainė</h2>
     <ul>
       <li><strong>Slapukų ir lankytojų analitikos nenaudojame.</strong></li>
-      <li><strong>Skaičiuoklė ir užklausos forma</strong> veikia tik jūsų naršyklėje. Įvesti duomenys niekur nesiunčiami ir neišsaugomi, kol patys neišsiunčiate laiško.</li>
+      <li><strong>Skaičiuoklė ir užklausos forma</strong> veikia tik jūsų naršyklėje. Kad pereinant tarp puslapių nereikėtų pildyti iš naujo, įvesti duomenys laikomi šiame naršyklės skirtuke ir išnyksta jį uždarius. Mums jie nesiunčiami, kol patys neišsiunčiate laiško.</li>
       <li><strong>Svetainė talpinama GitHub Pages</strong> (GitHub, Inc.). Kaip ir bet kuris serveris, jis gali trumpai saugoti techninius užklausų įrašus, pvz., IP adresą.</li>
     </ul>
 
@@ -65,10 +88,32 @@
   </main>
 
   <footer class="site-footer">
+    <div class="wrap">
+      <span class="footer-mark" aria-hidden="true">GRINDAS<span>.</span></span>
+    </div>
+    <div class="wrap">
+      <dl class="footer-contacts">
+        <div><dt>Telefonas</dt><dd><a href="#" data-biz="phone">—</a></dd></div>
+        <div><dt>El. paštas</dt><dd><a href="#" data-biz="email">—</a></dd></div>
+        <div><dt>Darbo laikas</dt><dd data-biz="hours">—</dd></div>
+        <div><dt>Dirbame</dt><dd id="areaFoot">—</dd></div>
+      </dl>
+    </div>
+    <nav class="wrap foot-nav" aria-label="Paslaugų puslapiai">
+      <a href="trinkeliu-klojimas.html">Trinkelių klojimas</a>
+      <a href="kiemu-irengimas.html">Kiemai ir įvažiavimai</a>
+      <a href="takai-ir-terasos.html">Takai ir terasos</a>
+      <a href="pagrindas-ir-vandens-nuvedimas.html">Pagrindas ir vanduo</a>
+      <a href="trinkeliu-remontas.html">Trinkelių remontas</a>
+      <a href="darbai.html">Pavyzdžiai</a>
+    </nav>
     <div class="wrap footer-inner">
-      <p>Demo projektas: įmonė, telefonas, kainos ir objektai pavyzdiniai.</p>
-      <span class="foot-links"><a href="index.html">Į pradžią</a></span>
+      <p><span class="demo-only">Demo projektas: įmonė, kontaktai, kainos ir skaičiai pavyzdiniai.</span> Nuotraukos: Unsplash ir projekto autoriaus.</p>
+      <span class="foot-links"><span class="foot-social" data-social></span> <a href="privatumas.html" aria-current="page">Privatumo politika</a> <a href="#virsus">Į viršų</a></span>
     </div>
   </footer>
+
+  <script defer src="assets/js/config.js?v=20261219-3"></script>
+  <script defer src="assets/js/main.js?v=20261219-3"></script>
 </body>
 </html>
