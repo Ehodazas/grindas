@@ -17,6 +17,13 @@
   // visi „Skambinti“ mygtukai veda tiesiai į telefoną
   document.querySelectorAll("[data-tel]").forEach(function (n) { n.setAttribute("href", biz.phoneHref); });
   document.getElementById("areaFoot").textContent = biz.serviceAreas.join(", ") + ".";
+  document.getElementById("aboutPerson").hidden = !biz.showManager;
+  if (cfg.warranty) {
+    var w = document.createElement("details");
+    w.innerHTML = "<summary>Kokia garantija darbams?</summary><p></p>";
+    w.lastChild.textContent = cfg.warranty;
+    document.querySelector(".faq-list").appendChild(w);
+  }
   if (!cfg.demo) document.querySelectorAll(".demo-only, .demo-tag").forEach(function (n) { n.remove(); });
 
   /* ---------- Skiltys atvaizduojamos slenkant (CSS content-visibility) ----------
@@ -208,10 +215,10 @@
         text: ["Priima apkrovą nuo žingsnių ar ratų ir paskirsto ją į apačią. Smėliu užpildytos siūlės leidžia trinkelėms dirbti kartu.",
                "Takui užtenka 6 cm trinkelių, įvažiavimui reikia 8 cm. Eglutės raštas geriau atlaiko sukančius ratus."],
         why: "Net geriausios trinkelės neišlaikys, jei apačioje silpnas pagrindas." },
-      bedding: { title: "Pastelės sluoksnis", fill: "url(#xs-sand)",
-        text: ["Plonas atsijų ar smėlio sluoksnis, ant kurio trinkelės išlyginamos į vieną aukštį.",
+      bedding: { title: "Išlyginamasis sluoksnis", fill: "url(#xs-sand)",
+        text: ["Plonas smėlio ar skaldos atsijų sluoksnis, ant kurio trinkelės paklojamos viename aukštyje.",
                "Turi būti vienodo storio, apie 3–5 cm. Juo nelyginamos duobės: nelygumai taisomi pagrinde."],
-        why: "Kur pastelė per stora, danga ilgainiui įdumba ir kieme atsiranda balos." },
+        why: "Kur šis sluoksnis per storas, danga ilgainiui įdumba ir kieme atsiranda balų." },
       aggregate: { title: "Skaldos pagrindas", fill: "url(#xs-agg)",
         text: ["Pagrindinė laikanti dalis. Skalda pilama sluoksniais ne storesniais nei 10–15 cm, kiekvienas tankinamas vibroplokšte.",
                "Storis priklauso nuo apkrovos: įvažiavimui gerokai storesnis nei takui. Čia formuojamas ir 1,5–2 % nuolydis nuo pastato."],
@@ -223,7 +230,7 @@
       soil: { title: "Paruoštas gruntas", fill: "url(#xs-soil)",
         text: ["Nukasus augalinį sluoksnį, gruntas išlyginamas ir sutankinamas. Ant jo remiasi visa konstrukcija.",
                "Smėlis gerai praleidžia vandenį. Priemolis ir molis jį laiko, todėl reikia geotekstilės ir drenuojančio sluoksnio."],
-        why: "Grunto iš nuotraukos neįvertinsi, todėl pagrindo storį nustatome apžiūrėję vietą." }
+        why: "Iš nuotraukos grunto neįvertinsime, todėl pagrindo storį nustatome apžiūrėję vietą." }
     };
 
     var state = { load: "kiemas", soil: "smelis", sel: "pavers" };
@@ -467,7 +474,8 @@
   (function reviews() {
     var r = cfg.reviews, list = document.getElementById("reviewList");
     if (!r || !list) return;
-    if (!r.show) { document.getElementById("atsiliepimai").remove(); return; }
+    if (!r.show) return; // skiltis index.html paslėpta, kol nėra tikrų atsiliepimų
+    document.getElementById("atsiliepimai").hidden = false;
     document.getElementById("reviewsDemo").hidden = !r.demo;
     if (r.googleUrl && !r.demo) {
       document.getElementById("reviewsLink").href = r.googleUrl;
@@ -491,7 +499,7 @@
   /* ---------- Skaičiai „Apie mus“: skaičiuojami nuo nulio, po jais išsivynioja ruletė ---------- */
   (function trustStats() {
     var t = cfg.trust, ul = document.getElementById("trustStats");
-    if (!t || !ul) return;
+    if (!t || !t.show || !ul) return;
     document.getElementById("trustDemo").hidden = !t.demo;
     var items = t.stats.map(function (st, i) {
       var li = document.createElement("li");

@@ -19,15 +19,57 @@ npm run gate         # funkcijos, prieinamumas, šriftai
 npm run gate:final   # tas pats ir Lighthouse
 ```
 
-## Pritaikymas tikrai įmonei
+## Perdavimas įmonei
 
-1. `config.js` → `business`: pavadinimas, telefonas, el. paštas, miestai, darbų vadovas.
-2. Įkainiai: `uses` (klojimas ir pagrindas €/m²), `materials`, `patterns`, `curbs`, `mobilization`, `minimumOrder`, ribos `limits`. Pakeitus kainas, paleiskite `npm run test:unit`: vienas testas tikrina ranka suskaičiuotą pavyzdį, jį reikės perskaičiuoti.
-3. `projects`: tikri darbai (nuotraukos `vardas-800.webp` ir `vardas-1200.webp`). Įrašius bent vieną, skiltis tampa „Atlikti darbai“.
-4. `reviews`: tikri atsiliepimai, `demo: false`, `googleUrl`. Paslėpti skiltį: `show: false`.
-5. `trust`: patvirtinti rodikliai, `demo: false`. `social`: nuorodos (kol tuščia, ikonos nerodomos).
-6. `request.endpoint`: formos siuntimo adresas. Kol tuščias, mygtukas tik paruošia laišką. Įjungus siuntimą, atnaujinkite privatumo politiką.
-7. `demo: false`, rekvizitai `privatumas.html`, adresas `og:url` ir `og:image`.
+Beveik viskas keičiama viename faile – `assets/js/config.js`. Keiskite tik tekstą tarp kabučių ir skaičius. Kol duomenys nepatvirtinti, jie svetainėje nerodomi.
+
+### Kontaktai ir regionai
+- `business`: `phone` (rodomas), `phoneHref` (skambinimui, be tarpų, pvz., `tel:+37061234567`), `email`, `hours`, `serviceAreas` (miestai poraštėje).
+- Regionas dar įrašytas `index.html` dviejose vietose, kad jį matytų paieškos sistemos: `<meta name="description">` ir sakinys po antrašte (`hero-lead`). Pakeiskite abi.
+- Darbų vadovas: `manager`, `managerRole`, nuotrauka `assets/img/photos/darbu-vadovas.webp` (kvadratas, bent 240 px), citata `index.html` (`about-person-note`), tada `showManager: true`.
+
+### Įkainiai
+Visos kainos su PVM, kiekviena yra intervalas `[nuo, iki]`.
+
+| Kas | Kur |
+|---|---|
+| Klojimas ir pagrindas, €/m² | `uses` → `labor`, `groundPrep` (atskirai kiemui, įvažiavimui, takui, terasai) |
+| Trinkelės ir plokštės, €/m² | `materials` → `price`; spalvos priedas `colors` → `factor` (1.12 = +12 %) |
+| Rašto sudėtingumas | `patterns` → `laborFactor`, atsarga pjovimui `waste` (%) |
+| Borteliai, €/m | `curbs` → `price`, kai bortelius perka klientas – `laborPrice` |
+| Technikos atvežimas | `mobilization` → `price` |
+| Ribos | `limits` (mažesni ir didesni plotai nukreipiami į užklausą), `minimumOrder` |
+
+Pakeitę paleiskite `npm run test:unit`. Vienas testas („ranka suskaičiuotas pavyzdys“) tikrina demonstracinius įkainius, todėl jo skaičius reikės perskaičiuoti.
+
+### Atlikti darbai
+1. Į `assets/img/photos/` įkelkite du dydžius: `kiemas-garliava-800.webp` ir `kiemas-garliava-1200.webp`.
+2. `projects` įrašykite: `{ img: "kiemas-garliava", w: 1600, h: 1067, alt: "Ką matome nuotraukoje", title: "Kiemas Garliavoje", place: "Garliava", area: 70, materials: "", problem: "", solution: "", service: "kiemai" }`. Tušti laukai nerodomi.
+
+Įrašius bent vieną darbą, nuotraukų bankų pavyzdžiai dingsta, o skiltis vadinasi „Atlikti darbai“.
+
+### Garantija, atsiliepimai, rodikliai
+- `warranty`: garantijos sąlygos. Įrašius tekstą, tarp dažnų klausimų atsiranda „Kokia garantija darbams?“.
+- `reviews`: pakeiskite `items` tikrais atsiliepimais, įrašykite `googleUrl`, tada `show: true`, `demo: false`.
+- `trust`: pakeiskite `stats` patvirtintais skaičiais, tada `show: true`, `demo: false`.
+- `social`: Facebook ir Instagram nuorodos (kol tuščia, ikonos nerodomos).
+
+### Užklausų gavimas
+Dabar svetainė pati nieko neišsiunčia: mygtukas „Paruošti laišką“ atidaro lankytojo el. pašto programą, o laiškas ateina adresu `business.email`.
+
+Kad užklausos ateitų tiesiai iš formos:
+1. Pasirinkite siuntimo paslaugą arba savo serverį, kuris priima `POST` (`multipart/form-data`) iš svetainės adreso ir grąžina 2xx atsakymą. Laukai: `name`, `contact`, `place`, `area`, `comment`, `service`, `message` (visas tekstas), `photos`.
+2. Adresą įrašykite `request.endpoint`. Mygtukas taps „Siųsti užklausą“ ir atsiras nuotraukų laukas. Jei paslauga failų nepriima, `index.html` pašalinkite `reqPhotos` bloką ir `request.js` dvi `photos` eilutes.
+3. Atnaujinkite `privatumas.html`: kas gauna duomenis ir kiek saugo.
+4. Išsiųskite bandomąją užklausą ir įsitikinkite, kad ji tikrai atėjo.
+
+„Užklausa išsiųsta“ rodoma tik gavus sėkmingą serverio atsakymą.
+
+### Prieš paleidžiant
+- Rekvizitai `privatumas.html` laužtiniuose skliaustuose.
+- `og:url` ir `og:image` adresai `index.html`, jei keičiasi domenas.
+- Patvirtinkite teiginius tekstuose: sava technika, vienas kontaktas, mokėjimas etapais, darbai be medžiagų (`index.html`, „Apie mus“ ir dažni klausimai).
+- Tik viską patvirtinus: `demo: false`. Dingsta visos „Demo projektas“ ir demonstracinių įkainių žymos.
 
 ## Nuotraukos
 

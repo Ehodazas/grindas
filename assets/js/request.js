@@ -10,7 +10,7 @@
   if (!form) return;
   var el = form.elements, parseNum = window.GrindasCalc.parseNum;
   var live = !!req.endpoint;
-  var serviceTouched = false, areaTouched = false, sample = "";
+  var serviceTouched = false, sample = "";
   var calcService = { kiemas: "kiemai", ivaziavimas: "kiemai", takas: "takai", terasa: "takai" };
 
   Object.keys(cfg.services).forEach(function (k) {
@@ -34,17 +34,22 @@
     var q = quote(), on = calcOn();
     $("reqCalc").hidden = !q.rows;
     $("reqCalc").classList.toggle("is-off", !on);
-    if (q.rows) {
-      var brief = ["Darbai", "Plotas", "Danga", "Preliminari kaina su PVM"];
-      $("reqCalcText").textContent = q.rows.filter(function (r) { return brief.indexOf(r[0]) >= 0; }).map(function (r) { return r[1]; }).join(" · ");
-    }
+    var brief = ["Darbai", "Plotas", "Danga", "Preliminari kaina su PVM"];
+    // be galiojančio rezultato tekstas išvalomas, o ne tik paslepiamas
+    $("reqCalcText").textContent = (q.rows || []).filter(function (r) { return brief.indexOf(r[0]) >= 0; }).map(function (r) { return r[1]; }).join(" · ");
     if (on && !serviceTouched) el.service.value = calcService[q.use] || "klojimas";
-    if (!areaTouched) el.area.value = on && q.area ? String(Math.round(q.area * 10) / 10).replace(".", ",") : "";
+    $("reqArea").hidden = on; // plotas jau yra skaičiuoklės duomenyse; du skirtingi plotai klaidintų
     $("reqSample").hidden = !sample;
     $("reqSampleText").textContent = sample ? "Patiko pavyzdys: " + sample : "";
     refresh();
   }
   document.addEventListener("grindas:quote", sync);
+
+  /* Kitos paslaugos užklausoje skaičiuoklės kaina klaidintų, todėl ji atjungiama; lankytojas gali ją pridėti pats. */
+  function dropForeignQuote() {
+    var own = calcService[quote().use];
+    if (el.service.value !== "klojimas" && el.service.value !== own) el.useCalc.checked = false;
+  }
 
   /* data-request="calc" – iš skaičiuoklės, kitaip paslaugos raktas; data-sample – patikęs pavyzdys */
   document.addEventListener("click", function (e) {
@@ -52,14 +57,13 @@
     if (!a) return;
     var key = a.getAttribute("data-request");
     if (key === "calc") {
-      serviceTouched = areaTouched = false;
+      serviceTouched = false;
       el.useCalc.checked = true;
     } else {
       el.service.value = key;
       serviceTouched = true;
-      // Kitos paslaugos užklausoje skaičiuoklės kaina klaidintų, todėl ją lankytojas prideda pats.
       if (a.hasAttribute("data-sample")) sample = a.getAttribute("data-sample");
-      else el.useCalc.checked = false;
+      dropForeignQuote();
     }
     sync();
   });
@@ -67,8 +71,7 @@
     a.addEventListener("click", function () { serviceTouched = false; el.useCalc.checked = true; sync(); });
   });
   el.useCalc.addEventListener("change", sync);
-  el.service.addEventListener("change", function () { serviceTouched = true; });
-  el.area.addEventListener("input", function () { areaTouched = !!el.area.value.trim(); });
+  el.service.addEventListener("change", function () { serviceTouched = true; dropForeignQuote(); sync(); });
   $("reqSampleClear").addEventListener("click", function () { sample = ""; sync(); el.service.focus(); });
 
   /* ---------- Tikrinimas ---------- */
@@ -83,7 +86,7 @@
       return contactOk(v) ? "" : "Patikrinkite, pvz., +370 600 00000 arba vardas@gmail.com";
     },
     place: function (v) { return v ? "" : "Įrašykite miestą ar gyvenvietę"; },
-    area: function (v) { return !v || parseNum(v) > 0 ? "" : "Įrašykite skaičių, pvz., 60, arba palikite tuščią"; }
+    area: function (v) { return calcOn() || !v || parseNum(v) > 0 ? "" : "Įrašykite skaičių, pvz., 60, arba palikite tuščią"; }
   };
   function check(k) {
     var msg = rules[k](el[k].value.trim());
@@ -109,7 +112,7 @@
   function val(k) { return el[k].value.trim(); }
   function letter() {
     var t = ["Laba diena,", "", "norėčiau gauti sąmatą.", "", "Ko reikia: " + cfg.services[el.service.value], "Objekto vieta: " + val("place")];
-    if (val("area")) t.push("Plotas: " + val("area") + " m²");
+    if (val("area") && !calcOn()) t.push("Plotas: " + val("area") + " m²");
     if (sample) t.push("Patikęs pavyzdys: " + sample);
     if (val("comment")) t.push("Komentaras: " + val("comment"));
     if (calcOn()) {
@@ -157,7 +160,8 @@
     if (btn.disabled) return;
     btn.disabled = true;
     btn.textContent = "Siunčiama…";
-    ["name", "contact", "place", "area", "comment"].forEach(function (k) { fd.append(k, val(k)); });
+    ["name", "contact", "place", "comment"].forEach(function (k) { fd.append(k, val(k)); });
+    fd.append("area", calcOn() && quote().area ? String(quote().area) : val("area"));
     fd.append("service", cfg.services[el.service.value]);
     fd.append("message", letter());
     Array.prototype.forEach.call(el.photos.files, function (f) { fd.append("photos", f); });

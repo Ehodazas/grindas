@@ -290,7 +290,7 @@
     if (state.mode === "m2" && state.curbs) a.push("Bortelių ilgis įvertintas pagal plotą. Įvedus ilgį ir plotį, jis bus tikslesnis.");
     if (cfg.uses[state.use].note) a.push(cfg.uses[state.use].note);
     if (quote.belowMinimum) a.push("Mažiems darbams kaina dažnai tariama individualiai, nes technikos atvežimas sudaro didelę dalį.");
-    a.push("Gruntas ir privažiavimas įprasti.");
+    a.push("Skaičiuojama įprastam gruntui ir patogiam privažiavimui.");
     return a.join(" ");
   }
   function known() { return !!cfg.materials[state.material]; }
@@ -363,23 +363,19 @@
       ["Borteliai", state.curbs ? "taip" : "ne"]
     ];
     if (quote.status === "ok") {
-      rows.push(["Preliminari kaina su PVM", fmtNum(quote.low) + " – " + fmtEur(quote.high)]);
+      rows.push(["Preliminari kaina su PVM", fmtNum(quote.low) + " – " + fmtEur(quote.high) + (cfg.demo ? " (demonstraciniai įkainiai)" : "")]);
       rows.push(["Pasirinkimai skaičiuoklėje", location.origin + location.pathname + "?" + Calc.encodePlan(state) + "#skaiciuokle"]);
     }
     return rows;
   }
-  var notify = 0;
   function publish() {
     var ok = quote.status === "ok", usable = ok || quote.status === "individual";
     window.GrindasQuote = {
       status: quote.status, use: state.use, area: usable ? quote.area : null,
       price: ok ? fmtNum(quote.low) + " – " + fmtEur(quote.high) : "", rows: usable ? describe() : null
     };
-    // užklausa ir apatinė juosta atsinaujina po kadro, kad kaina lauke atsirastų nelaukdama
-    if (notify) return;
-    notify = requestAnimationFrame(function () {
-      setTimeout(function () { notify = 0; document.dispatchEvent(new CustomEvent("grindas:quote")); }, 0);
-    });
+    // Pranešama iškart: laukiant kadro, sustabdytoje kortelėje užklausoje ir juostoje liktų nebegaliojanti kaina.
+    document.dispatchEvent(new CustomEvent("grindas:quote"));
   }
 
   /* ---------- Įvykiai ---------- */

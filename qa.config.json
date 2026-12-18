@@ -13,7 +13,8 @@
     "@services",
     "@gallery",
     "@action-bar",
-    "@reduced-motion"
+    "@reduced-motion",
+    "@responsive"
   ],
   "integrationFeatures": [],
   "integration": {

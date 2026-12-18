@@ -203,7 +203,7 @@
 
   /*
    * Sluoksnių rinkinys pagal apkrovą ir gruntą (cm, nuo–iki).
-   * Iš viršaus: trinkelės, pastelė, skalda, [smėlis, jei gruntas prastas]. Kasimo gylis = jų suma.
+   * Iš viršaus: trinkelės, išlyginamasis sluoksnis, skalda, [smėlis, jei gruntas prastas]. Kasimo gylis = jų suma.
    */
   function layerStack(loadKey, soilKey) {
     var L = cfg.layers.loads[loadKey], S = cfg.layers.soils[soilKey];

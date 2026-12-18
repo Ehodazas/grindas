@@ -7,17 +7,19 @@
 - Tikslas: kokybiškos užklausos sąmatai. Pagrindinis CTA „Apskaičiuoti kainą“, antrinis „Skambinti“.
 - Lankytojas: namo savininkas, dažniausiai telefone; rūpi kaina, ar danga neįdubs, kas atvažiuos, ar sąmata sąžininga.
 - Būsena: demo (`config.js` → `demo: true`). Dizaino kryptis: įvairovė 6/10, judesys 3/10, tankis 5/10.
+- Taisyklė: nepatvirtinti duomenys (atsiliepimai, rodikliai, garantija, darbų vadovas) pagal nutylėjimą nerodomi; įjungiami `config.js`.
 
 ## Business functionality
 | Funkcija | Elgsena | Duomenys | Testas |
 |---|---|---|---|
 | Kainos skaičiuoklė | 4 klausimai; intervalas, €/m², PVM, kas įeina ir neįeina, prielaidos; „Nežinau“ dangai ir pagrindui; be ploto ar su klaida kainos nėra; < 4 ir > 2000 m² bei plokštės įvažiavimui – individualiai | `config.js`: uses, materials, patterns, curbs, mobilization, limits | @calculator + `tests/calc.test.js` |
 | Tikslinimas | L forma, pagrindas, borteliai, raštas, spalva, vaizdas (braižomas tik atvėrus) | tas pats | @calculator |
-| Užklausa | Paslauga, skaičiuoklės duomenys ir pavyzdys persikelia patys; be `endpoint` paruošiamas laiškas ir aiškiai parašoma, kad jis neišsiųstas; su `endpoint` siunčiama POST, sėkmė tik gavus 2xx | `config.js`: request, services | @request |
+| Užklausa | Paslauga, skaičiuoklės duomenys ir pavyzdys persikelia patys; pasikeitus ar dingus kainai užklausa, laiškas ir juosta atsinaujina tą pačią akimirką; pasirinkus kitą paslaugą kiemo kaina atjungiama; plotas neklausiamas du kartus; be `endpoint` paruošiamas laiškas ir aiškiai parašoma, kad jis neišsiųstas; su `endpoint` siunčiama POST, sėkmė tik gavus 2xx | `config.js`: request, services | @request |
 | Paslaugos | Vienas atviras punktas, 7 kontekstiniai mygtukai, dangos sluoksniai prie „Pagrindo paruošimo“ | `index.html`, layers | @services |
 | Pavyzdžiai / atlikti darbai | Didinimas, „Noriu panašaus kiemo“; įrašius `projects` skiltis tampa „Atlikti darbai“ | gallery, projects | @gallery |
 | Apatinė juosta telefone | Skaičiuoklėje kaina ir „Gauti sąmatą“, kitur skambutis; dingsta, kai veiksmas jau ekrane arba pildomas laukas | – | @action-bar |
 | Navigacija | Meniu, inkarai, Esc | – | @navigation |
+| Ekranai | 320–1440 px: abu hero mygtukai pirmame ekrane, nieko už krašto | – | @responsive |
 
 ## Research
 - Depth: light – esamos svetainės tobulinimas, ne naujas konceptas. Visi adresai atidaryti 2026-12-18.
@@ -47,7 +49,7 @@
 - Viena mintis: statybininko ruletė. Geltona juosta su padalomis žymi tik tai, kas matuojama, skaičiuojama ar eina seka.
 - Signature: kiemo kainos skaičiuoklė su pasirenkamu dangos vaizdu.
 - Hero: meistro rankos su trinkele; antraštė, vienas sakinys, du mygtukai, du faktai.
-- Seka: Hero → Apie mus → Paslaugos → Skaičiuoklė → Pavyzdžiai → Eiga → Atsiliepimai → DUK → Užklausa. Skaičiuoklė iškart po paslaugų, nes keturi ar penki mygtukai veda į ją.
+- Seka: Hero → Apie mus → Paslaugos → Skaičiuoklė → Pavyzdžiai → Eiga → (Atsiliepimai, kai yra tikri) → DUK → Užklausa. Skaičiuoklė iškart po paslaugų, nes keturi ar penki mygtukai veda į ją.
 
 ## Tokens
 | Token | Reikšmė | Pastaba |
@@ -56,7 +58,7 @@
 | --ink / --muted / --dark | #1C1F1D / #5E625D / #1F2321 | tekstas, antrinis, tamsūs paviršiai |
 | --tape | #E8B12C | tik pagrindinis veiksmas ir matavimas |
 | --font | Manrope 200–800, `assets/fonts/manrope-lt.woff2` | lietuviškos raidės patikrintos @fonts |
-| --sec | clamp(52px, 6vw, 88px) | skilčių tarpai |
+| --sec | clamp(44px, 6vw, 88px) | skilčių tarpai |
 
 Mygtukai: geltona ruletė = pagrindinis veiksmas, kontūrinis = antrinis, pabraukta nuoroda = pagalbinis. Valdikliai ne mažesni nei 44 × 44 px.
 
@@ -71,6 +73,10 @@ Mygtukai: geltona ruletė = pagrindinis veiksmas, kontūrinis = antrinis, pabrau
 - Motion pass: animate peržiūra pašalino kainos judėjimą vedant skaičius, sutrumpino plano, perspektyvos ir nuotraukų perėjimus, hover judesį paliko tik pelei. Choreograph nenaudotas, nes kartu juda tik hero plokštės, kurių seka jau nustatyta.
 
 ## Decisions log
+- 2026-12-18 – užklausa apie kainą sužino iškart, ne po ekrano kadro – naršyklei sustabdžius kadrus, po 100 → 0 m² užklausoje likdavo 5 810–8 800 €.
+- 2026-12-18 – atsiliepimai, rodikliai, garantija ir darbų vadovas paslėpti – duomenys nepatvirtinti.
+- 2026-12-18 – „Dar nežinau“, kas pirks medžiagas, nepridėta – intervalas apimtų nuo vien darbų iki darbų su medžiagomis (60 m² kiemui nuo 2 260 iki 4 830 €), o abi kainas lankytojas palygina vienu paspaudimu.
+- 2026-12-18 – „pastelė“ pakeista į „išlyginamasis sluoksnis“ – suprantama ne specialistui.
 - 2026-12-18 – vietoj 25 valdiklių planuoklio 4 klausimai – kaina buvo už 7 telefono ekranų.
 - 2026-12-18 – piešta „Prieš ir po“ schema pašalinta – nieko neįrodė; tikroms nuotraukoms paruošti `projects` laukai.
 - 2026-12-18 – Google įvertinimas, žvaigždutės ir tuščios socialinių tinklų ikonos nerodomos, kol nėra tikrų duomenų.
@@ -103,6 +109,6 @@ Kontaktai, rekvizitai, įkainiai, rodikliai, atsiliepimai, darbų nuotraukos, da
 ## Skills log
 | Skill | Žingsnis | Nauda | Kaina |
 |---|---|---|---|
-| lt-copywriting | tekstai, klaidos, DUK | konkretūs pranešimai, be nepatvirtintų pažadų | 1 kartą |
+| lt-copywriting | tekstai, klaidos, DUK, terminai, „Apie mus“ | konkretūs pranešimai, be nepatvirtintų pažadų | 1 kartą |
 | animate | judesio peržiūra | ramesnė kaina, trumpesni perėjimai | 1 kartą |
 | art-direction `evaluation.md` | konkurentų balai | bendras matas | skaityta |

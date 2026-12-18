@@ -18,7 +18,7 @@
   <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
   <link rel="preload" as="font" type="font/woff2" href="assets/fonts/manrope-lt.woff2" crossorigin>
   <link rel="preload" as="image" href="assets/img/photos/trinkeliu-klojimas.webp" imagesrcset="assets/img/photos/trinkeliu-klojimas-900.webp 900w, assets/img/photos/trinkeliu-klojimas-1200.webp 1200w, assets/img/photos/trinkeliu-klojimas.webp 1672w" imagesizes="100vw" fetchpriority="high">
-  <link rel="stylesheet" href="assets/css/styles.css?v=20261218-2">
+  <link rel="stylesheet" href="assets/css/styles.css?v=20261218-3">
   <script>
     if ("IntersectionObserver" in window && !(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) {
       document.documentElement.classList.add("hero-anim");
@@ -94,8 +94,12 @@
         </figure>
         <div class="about-text">
           <h2 id="about-title" class="h2">Apie mus</h2>
-          <p class="lede">Nuo žemės kasimo iki trinkelių klojimo jūsų kieme dirba ta pati komanda. Turime savo mini ekskavatorių, savivartį ir klojimo įrangą, todėl visus darbus atliekame patys.</p>
-          <div class="about-person">
+          <p class="lede">Nuo žemės kasimo iki trinkelių klojimo jūsų kieme dirba ta pati komanda su savo mini ekskavatoriumi, savivarčiu ir klojimo įranga.</p>
+          <dl class="why-list">
+            <div><dt>Vienas kontaktas</dt><dd>Nuo pirmos apžiūros iki darbų pabaigos bendraujate su tuo pačiu žmogumi.</dd></div>
+            <div><dt>Mokėjimas etapais</dt><dd>Už kiekvieną darbų etapą mokate jį užbaigus.</dd></div>
+          </dl>
+          <div class="about-person" id="aboutPerson" hidden>
             <img class="about-person-photo" src="assets/img/photos/darbu-vadovas.webp" width="240" height="240" alt="" loading="lazy" decoding="async">
             <p class="about-person-text">
               <strong data-biz="manager">Mindaugas Petrauskas</strong>
@@ -107,11 +111,6 @@
       </div>
 
       <div class="wrap about-facts">
-        <dl class="why-list">
-          <div><dt>Vienas kontaktas</dt><dd>Nuo pirmos apžiūros iki darbų pabaigos bendraujate su tuo pačiu žmogumi.</dd></div>
-          <div><dt>Sąmata raštu</dt><dd>Prieš pradedant darbus gaunate sąmatą, kurioje atskirai nurodytos darbų ir medžiagų kainos.</dd></div>
-          <div><dt>Mokėjimas etapais</dt><dd>Už kiekvieną darbų etapą mokate jį užbaigus.</dd></div>
-        </dl>
         <p class="demo-label stats-demo" id="trustDemo" hidden>Pavyzdiniai rodikliai ir garantija, ne patvirtinti įmonės duomenys</p>
         <ul class="stats" id="trustStats" role="list"></ul>
       </div>
@@ -360,7 +359,7 @@
           <div class="quote" id="quoteBox" data-testid="quote">
             <p class="plan-shared" id="planShared" role="status" hidden>Atidaryti pasirinkimai iš nuorodos.</p>
             <div class="quote-main" aria-live="polite" aria-atomic="true">
-              <span class="price-label">Preliminari kaina su PVM</span>
+              <span class="price-label">Preliminari kaina su PVM <span class="demo-label demo-only">Demonstraciniai įkainiai</span></span>
               <strong class="price-big" id="priceBig">–</strong>
               <span class="price-m2" id="priceM2"></span>
               <p class="quote-msg" id="quoteMsg"></p>
@@ -380,7 +379,7 @@
                 <tfoot><tr><th scope="row">Iš viso</th><td id="tLow">–</td><td id="tHigh">–</td></tr></tfoot>
               </table>
             </details>
-            <p class="hint">Tai ne pasiūlymas: tiksli kaina paaiškėja apžiūrėjus vietą.<span class="demo-only"> Įkainiai demonstraciniai.</span></p>
+            <p class="hint">Tai ne pasiūlymas: tiksli kaina paaiškėja apžiūrėjus vietą.</p>
           </div>
         </div>
       </div>
@@ -413,7 +412,7 @@
     </section>
 
     <!-- ATSILIEPIMAI -->
-    <section class="section reviews" id="atsiliepimai" aria-labelledby="reviews-title">
+    <section class="section reviews" id="atsiliepimai" aria-labelledby="reviews-title" hidden>
       <div class="wrap">
         <header class="section-head section-head-row">
           <h2 id="reviews-title" class="h2">Ką sako klientai</h2>
@@ -434,7 +433,7 @@
           <details><summary>Kiek trunka kiemo įrengimas?</summary><p>Priklauso nuo ploto, grunto ir oro. Kasimas ir pagrindo tankinimas dažnai užima daugiau laiko nei pats klojimas. Terminą įrašome į sąmatą, kai apžiūrime vietą.</p></details>
           <details><summary>Ar įrengiamas vandens nuvedimas?</summary><p>Taip. Pirmiausia suformuojame nuolydį nuo pastato, o kur jo nepakanka, montuojame latakus ar šulinėlius. Į skaičiuoklės kainą šie darbai neįeina, nes priklauso nuo aukščių ir to, kur vandenį galima nuvesti.</p></details>
           <details><summary>Ar galima panaudoti senas trinkeles?</summary><p>Dažnai galima, jei jos nesuskilusios ir vienodo storio. Jas išimame, nuvalome, sutvarkome pagrindą ir paklojame iš naujo. Kiek jų tiks, matyti tik vietoje.</p></details>
-          <details><summary>Kaip sudaroma galutinė sąmata?</summary><p>Atvažiuojame, išmatuojame plotą ir aukščius, patikriname gruntą ir privažiavimą. Tada aptariame dangą, o į sąmatą įrašome darbus, medžiagas ir jų kiekius.</p></details>
+          <details><summary>Kaip sudaroma galutinė sąmata?</summary><p>Atvažiuojame, išmatuojame plotą ir aukščius, patikriname gruntą ir privažiavimą. Tada aptariame dangą, o sąmatoje atskirai surašome darbus, medžiagas ir jų kiekius.</p></details>
         </div>
       </div>
     </section>
@@ -478,7 +477,7 @@
               <input id="rq-place" name="place" type="text" autocomplete="address-level2" placeholder="Pvz., Garliava" aria-describedby="err-place">
               <span class="field-err" id="err-place"></span>
             </div>
-            <div class="field">
+            <div class="field" id="reqArea">
               <label class="field-label" for="rq-area">Plotas, m² <span class="opt">(neprivaloma)</span></label>
               <input id="rq-area" name="area" type="text" inputmode="decimal" autocomplete="off" aria-describedby="err-rqarea">
               <span class="field-err" id="err-rqarea"></span>
@@ -532,14 +531,14 @@
       </dl>
     </div>
     <div class="wrap footer-inner">
-      <p>Demo projektas: įmonė, kontaktai, kainos, skaičiai ir atsiliepimai pavyzdiniai. Nuotraukos: Unsplash ir projekto autoriaus.</p>
+      <p><span class="demo-only">Demo projektas: įmonė, kontaktai ir kainos pavyzdiniai.</span> Nuotraukos: Unsplash ir projekto autoriaus.</p>
       <span class="foot-links"><span class="foot-social" data-social></span> <a href="privatumas.html">Privatumo politika</a> <a href="#virsus">Į viršų</a></span>
     </div>
   </footer>
 
   <div class="action-bar" id="actionBar" data-mode="off">
     <a class="ab-call" href="#kontaktai" data-tel>Skambinti <span data-biz="phoneText"></span></a>
-    <div class="ab-quote"><span><small>Preliminari kaina</small><strong id="abPrice"></strong></span><a href="#kontaktai" data-request="calc">Gauti sąmatą</a></div>
+    <div class="ab-quote"><span><small>Preliminari kaina<span class="demo-only">, demo įkainiai</span></small><strong id="abPrice"></strong></span><a href="#kontaktai" data-request="calc">Gauti sąmatą</a></div>
   </div>
 
   <dialog class="lightbox" id="lightbox" aria-labelledby="lbTitle">
@@ -554,11 +553,11 @@
     </div>
   </dialog>
 
-  <script defer src="assets/js/config.js?v=20261218-2"></script>
-  <script defer src="assets/js/calc.js?v=20261218-2"></script>
-  <script defer src="assets/js/paving.js?v=20261218-2"></script>
-  <script defer src="assets/js/planner.js?v=20261218-2"></script>
-  <script defer src="assets/js/request.js?v=20261218-2"></script>
-  <script defer src="assets/js/main.js?v=20261218-2"></script>
+  <script defer src="assets/js/config.js?v=20261218-3"></script>
+  <script defer src="assets/js/calc.js?v=20261218-3"></script>
+  <script defer src="assets/js/paving.js?v=20261218-3"></script>
+  <script defer src="assets/js/planner.js?v=20261218-3"></script>
+  <script defer src="assets/js/request.js?v=20261218-3"></script>
+  <script defer src="assets/js/main.js?v=20261218-3"></script>
 </body>
 </html>

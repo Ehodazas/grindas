@@ -14,9 +14,10 @@ window.GRINDAS_CONFIG = {
     phoneHref: "tel:+37060000000",
     email: "info@grindas.example",
     city: "Kaunas",
-    region: "Dirbame Kauno ir Vilniaus regionuose",   // rodoma pirmame ekrane
     hours: "I–V 8:00–18:00, VI pagal susitarimą",
-    manager: "Mindaugas Petrauskas",                  // pavyzdinis vardas: „Apie mus“ kontaktinis žmogus
+    // Kontaktinis žmogus „Apie mus“. Rodomas tik įrašius tikrą vardą, nuotrauką (darbu-vadovas.webp) ir showManager: true.
+    showManager: false,
+    manager: "Mindaugas Petrauskas",                  // pavyzdinis vardas
     managerRole: "Darbų vadovas",
     companyCode: "000000000",
     serviceAreas: [
@@ -69,9 +70,9 @@ window.GRINDAS_CONFIG = {
       alt: "Dviejų spalvų trinkelių aikštelė su akmeniniu bortu ir augalais" },
     { img: "egle-detale", w: 1600, h: 1067, title: "Siūlės: eglutės raštas", note: "Trinkelės susikabina, todėl danga geriau laiko sukančius ratus.", service: "klojimas",
       alt: "Eglute išklotos trinkelės ir siūlės tarp jų iš arti" },
-    { img: "borto-detale", w: 1200, h: 800, title: "Kraštas: bortas prie trinkelių", note: "Bortas neleidžia kraštinėms trinkelėms išsiskirstyti.", service: "borteliai",
+    { img: "borto-detale", w: 1200, h: 800, title: "Kraštas: bortelis prie trinkelių", note: "Bortelis neleidžia kraštinėms trinkelėms išsiskirstyti.", service: "borteliai",
       alt: "Betoninis bortas tarp trinkelių dangos ir skaldos" },
-    { img: "klojimas-eiga", w: 1600, h: 1067, title: "Darbas: klojimas ant pastelės", note: "Trinkelės klojamos ant išlyginto smėlio ar atsijų sluoksnio.", service: "klojimas",
+    { img: "klojimas-eiga", w: 1600, h: 1067, title: "Darbas: klojimas ant išlyginto sluoksnio", note: "Po trinkelėmis – išlygintas smėlio arba skaldos atsijų sluoksnis.", service: "klojimas",
       alt: "Dalis dangos jau paklota, šalia ant smėlio sukrautos trinkelės" }
   ],
 
@@ -89,11 +90,11 @@ window.GRINDAS_CONFIG = {
 
   /*
    * Atsiliepimai.
-   * show: false paslepia visą skiltį. demo: true rodo žymą „Pavyzdiniai“ ir nerodo žvaigždučių.
-   * Įrašę tikrus: demo: false, googleUrl – nuoroda į įmonės Google atsiliepimus.
+   * Kol atsiliepimai pavyzdiniai, skiltis paslėpta (show: false). demo: true rodo žymą „Pavyzdiniai“ ir nerodo žvaigždučių.
+   * Įrašę tikrus: show: true, demo: false, googleUrl – nuoroda į įmonės Google atsiliepimus.
    */
   reviews: {
-    show: true,
+    show: false,
     demo: true,
     googleUrl: "",
     items: [
@@ -106,8 +107,9 @@ window.GRINDAS_CONFIG = {
     ]
   },
 
-  /* Pasitikėjimo ženklai. DEMO: skaičiai pavyzdiniai, įrašykite tikrus. */
+  /* Rodikliai „Apie mus“. Skaičiai pavyzdiniai, todėl paslėpti. Įrašę patvirtintus: show: true, demo: false. */
   trust: {
+    show: false,
     demo: true,
     stats: [
       { value: "5 metai", label: "garantija darbams" },
@@ -116,6 +118,9 @@ window.GRINDAS_CONFIG = {
       { value: "1–2 d.", label: "iki apžiūros" }
     ]
   },
+
+  /* Garantijos sąlygos. Įrašius tekstą, DUK atsiranda klausimas „Kokia garantija darbams?“. Kol tuščia, garantija neminima. */
+  warranty: "",
 
   currency: "EUR",
 
